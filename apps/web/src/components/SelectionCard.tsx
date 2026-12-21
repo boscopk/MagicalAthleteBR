@@ -64,10 +64,12 @@ export function SelectionCard({ athlete, accent, selected = false, disabled = fa
   }, [open, desktop]);
   const choose = () => { if (!unavailable) { setOpen(false); onChoose(); } };
   const image = assetUrl(`assets/racer-tokens/${athlete.id}.webp`);
+  // The printed card art (illustration + name), as on the physical racer cards.
+  const cardArt = assetUrl(`assets/racers/${athlete.id}.webp`);
   return <div ref={anchor} onPointerEnter={(event) => { if (desktop && event.pointerType !== "touch") show(); }} onPointerLeave={() => { if (desktop) hideSoon(); }}
     onFocus={(event) => { if (desktop && event.target.matches(":focus-visible")) show(); }} onBlur={(event) => { if (desktop && !event.currentTarget.contains(event.relatedTarget)) hideSoon(); }} className={`selection-card-wrap ${used ? "retired" : ""}`} style={{ "--selection-accent": accent } as CSSProperties}>
-    <button type="button" className="selection-card" aria-pressed={recruit ? undefined : selected} disabled={unavailable} onClick={choose}>
-      <span className="selection-art"><img src={image} alt="" /><span className="selection-check" aria-hidden="true">{used ? "—" : selected ? "✓" : ""}</span></span>
+    <button type="button" className="selection-card physical-card" aria-pressed={recruit ? undefined : selected} disabled={unavailable} onClick={choose}>
+      <span className="selection-art"><img src={cardArt} alt="" /><span className="selection-check" aria-hidden="true">{used ? "—" : selected ? "✓" : ""}</span></span>
       <span className="selection-copy"><strong>{card.name}</strong><span className="selection-skill">{card.abilityTitle}</span><span className="selection-summary">{card.summary}</span>{used && <span className="selection-retired">{t("racer.retired")}</span>}</span>
     </button>
     <button type="button" className="selection-details" aria-label={t("racer.selectable.detailsLabel", { name: card.name })} aria-haspopup={desktop ? undefined : "dialog"} aria-expanded={open} aria-describedby={open && desktop ? titleId : undefined} onClick={show}>{t("racer.selectable.details")}</button>

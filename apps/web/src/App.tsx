@@ -67,8 +67,8 @@ function RacerCard({ athlete, status }: { athlete: AthleteCard; status?: ReactNo
   const copiedCard = athlete.copiedAthlete ? athleteText(t, athlete.copiedAthlete) : null;
   return <div className="selection-card-wrap race-roster-card" style={{ "--selection-accent": cardAccents[athlete.id] ?? "#f2bd27" } as CSSProperties}>
     <AthleteRules athlete={athlete}>
-      <article className="selection-card">
-        <span className="selection-art"><img src={assetUrl(`assets/racer-tokens/${athlete.id}.webp`)} alt="" /></span>
+      <article className="selection-card physical-card">
+        <span className="selection-art"><img src={assetUrl(`assets/racers/${athlete.id}.webp`)} alt="" /></span>
         <div className="selection-copy"><strong>{card.name}</strong>
           <span className="selection-skill">{copiedCard?.abilityTitle ?? card.abilityTitle}</span>
           {copiedCard && <strong className="copied-from">{t("racer.copiedFrom", { name: copiedCard.name })}</strong>}

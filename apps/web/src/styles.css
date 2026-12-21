@@ -549,3 +549,33 @@ input:focus { border-color: #287fc2; box-shadow: 0 0 0 3px rgba(40,127,194,.18);
   100% { transform: translateY(-5px); filter: drop-shadow(0 0 4px #ffd34e); }
 }
 @media (prefers-reduced-motion: reduce) { .score-star-award { animation: none; } }
+
+
+/*
+ * Racer cards drawn like the printed ones: the original card art (with the
+ * racer's name) on the character's colour, over a white text box framed by
+ * the rainbow arch, holding the power in the player's language.
+ */
+.selection-card-wrap .selection-card.physical-card { padding: 0; border: 3px solid #151515; border-radius: 14px; background: var(--selection-accent); box-shadow: 3px 3px 0 #151515; text-align: center; transition: transform .15s, box-shadow .15s; }
+.selection-card-wrap .physical-card .selection-art { display: block; height: auto; padding: 0; aspect-ratio: 235 / 192; overflow: hidden; border: 0; background: none; }
+.selection-card-wrap .physical-card .selection-art::before { display: none; }
+.selection-card-wrap .physical-card .selection-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: none; }
+.selection-card-wrap .physical-card .selection-copy { position: relative; flex: 1; width: auto; align-content: start; gap: 5px; margin: -12px 9px 9px; padding: 15px 10px 40px; border-radius: 50% 50% 9px 9px / 22px 22px 9px 9px; background: #fffefa;
+  box-shadow: 0 0 0 1.5px #e2412b, 0 0 0 3px #f27a2b, 0 0 0 4.5px #f6c623, 0 0 0 6px #3aa655, 0 0 0 7.5px #2e6fd4, 0 0 0 9px #7d47b8; }
+/* The name is already printed on the art; keep it for screen readers only. */
+.selection-card-wrap .physical-card .selection-copy > strong:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.selection-card-wrap .physical-card .selection-skill { color: #151515; font-size: .78rem; font-weight: 800; }
+.selection-card-wrap .physical-card .selection-summary { color: #2d302c; font-size: .76rem; line-height: 1.5; }
+.selection-card-wrap .physical-card .selection-check { top: 8px; right: 8px; border: 2px solid #151515; }
+.selection-card-wrap .physical-card[aria-pressed="true"] { border-color: #151515; background: var(--selection-accent); box-shadow: 0 0 0 4px #d66948, 4px 6px 0 #151515; transform: translateY(-4px); }
+.selection-card-wrap.retired .physical-card { filter: grayscale(1); opacity: .7; }
+.selection-card-wrap.retired .physical-card .selection-art { filter: none; opacity: 1; }
+.selection-card-wrap .selection-details, .selection-card-wrap.race-roster-card .racer-rules-button { left: 50%; transform: translateX(-50%); bottom: 12px; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) {
+  .selection-card-wrap .selection-card.physical-card:not(:disabled):hover { background: var(--selection-accent); border-color: #151515; transform: translateY(-3px); box-shadow: 4px 6px 0 #151515; }
+}
+@media (max-width: 700px), (max-width: 980px) and (orientation: portrait) {
+  .selection-card-wrap .physical-card .selection-copy { margin: -10px 8px 8px; padding: 13px 7px 38px; }
+  .selection-card-wrap .physical-card .selection-skill { font-size: .7rem; }
+  .selection-card-wrap .physical-card .selection-summary { font-size: .68rem; }
+}
