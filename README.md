@@ -1,3 +1,8 @@
+> **Magical Athlete BR** — fork with fixes (bot pacing, play-vs-CPU mode, chunky 3D standees, coloured
+> dice, card-style racer cards, Brazilian Portuguese). Unofficial, non-commercial fan project, not
+> affiliated with CMYK or Asmodee; all game content belongs to its owners. In Portuguese:
+> [LEIA-ME.md](LEIA-ME.md). Original project: [xeonliu/MagicalAthelete](https://github.com/xeonliu/MagicalAthelete).
+
 <h1 align="center">Magical Athlete Online</h1>
 
 <h3 align="center">The magical, chaotic track meet — playable in any browser</h3>

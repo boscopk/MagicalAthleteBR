@@ -1,10 +1,15 @@
-# Magical Athlete Online — versão para jogar com os amigos
+# Magical Athlete BR — versão para jogar com os amigos
 
-Fork de uso pessoal do [Magical Athlete Online](https://github.com/xeonliu/MagicalAthelete), de **xeonliu**,
-que por sua vez implementa no navegador o jogo de tabuleiro *Magical Athlete*, da
-[CMYK](https://www.cmyk.games/products/magical-athlete). O motor de regras incluído (`magsim`) tem a
-própria licença em [apps/server/THIRD_PARTY_LICENSES](apps/server/THIRD_PARTY_LICENSES/magsim-LICENSE).
-Todo o crédito pelo jogo, pelas artes e pela implementação original é dos respectivos autores.
+Fork ([boscopk/MagicalAthleteBR](https://github.com/boscopk/MagicalAthleteBR)) do
+[Magical Athlete Online](https://github.com/xeonliu/MagicalAthelete), de **xeonliu**, que implementa no
+navegador o jogo de tabuleiro *Magical Athlete*, da [CMYK](https://www.cmyk.games/products/magical-athlete).
+O motor de regras incluído (`magsim`, de Philipp Schoneville) tem licença MIT, em
+[apps/server/THIRD_PARTY_LICENSES](apps/server/THIRD_PARTY_LICENSES/magsim-LICENSE).
+
+> **Projeto de fã, não oficial e sem fins comerciais.** Não tem nenhuma relação com a CMYK nem com a
+> Asmodee. *Magical Athlete*, os personagens, as ilustrações, as peças, os tabuleiros e os textos das
+> cartas pertencem à CMYK. Todo o crédito pelo jogo, pelas artes e pela implementação original é dos
+> respectivos autores. Se você gostou, compre o jogo de tabuleiro.
 
 ## Como jogar
 
@@ -58,10 +63,23 @@ Depois de mudar o código, rode `.\jogar.ps1 -Rebuild`.
 - Tradução completa para **português (pt-BR)**, escolhida automaticamente em navegadores em
   português. Os nomes dos corredores ficam em inglês, como nas cartas.
 
+**Mesa 3D, dados e cartas**
+- Cada corredor virou uma peça grossa de madeira, recortada pelo contorno do próprio desenho, com a
+  lateral pintada na cor da borda, sem base colorida e do tamanho de uma casa do tabuleiro, como no
+  jogo físico. O Huge Baby ocupa uma casa inteira e é bem mais grosso. As peças ficam levemente viradas
+  para a câmera, para a lateral aparecer.
+- O anel que destaca a peça da vez fica no chão, em volta dela, e não atravessa mais o personagem.
+- Cada jogador recebe por sorteio (o mesmo para todos na sala) um dos seis dados coloridos da caixa:
+  amarelo, laranja, lilás, branco, rosa e azul-claro. O dado na mesa tem a cor de quem rola e números
+  coloridos no lugar das bolinhas. A mesma cor aparece nos nomes, no placar e no anel da peça, que não
+  troca mais de cor no meio da jogada.
+- As cartas de draft e escolha usam a arte original de cada carta, com o poder numa caixa branca de
+  borda arco-íris, como nas cartas impressas.
+
 ## Testes
 
 ```powershell
 cd apps\server; uv run pytest                      # 170 testes
 uv run python scripts\stress_bots.py --games 20    # partidas completas só com bots, 2 a 6 jogadores
-cd ..\web; npm test                                # 121 testes
+cd ..\web; npm test                                # 130 testes
 ```
