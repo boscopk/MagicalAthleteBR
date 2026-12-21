@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import random
 import secrets
 import string
@@ -45,6 +47,102 @@ BOT_ACTION_DELAY_SECONDS = 1.1
 ACTION_TIME_LIMIT_SECONDS = 60
 SPECTATOR_LIMIT = 20
 TAUNT_COOLDOWN_SECONDS = 4
+# Clients replay every race transition (dice throw, tile-by-tile moves, ability
+# close-ups). Bots wait for that replay before acting again, and human timers
+# start only once it is over, so a table full of bots never races ahead of the
+# screen and never eats a human's turn timer. Set the scale to 0 to disable.
+PLAYBACK_PACING_SCALE = 1.0
+PLAYBACK_PACING_MAX_SECONDS = 30.0
+BOT_RETRY_LIMIT = 3
+
+logger = logging.getLogger(__name__)
+
+
+def estimate_playback_seconds(events: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> float:
+    """Approximate how long the 3D web client needs to replay these events.
+
+    Mirrors the pauses in apps/web/src/App.tsx (playRaceEvents) and the dice
+    lifecycle in TableDice.tsx. Over-estimating slightly is harmless; the cap
+    keeps a pathological chain from blocking the table for long.
+    """
+    events = list(events)
+    seconds = 0.0
+    seen_rolls: set[str] = set()
+    animated = False
+    # Every move, warp, trip and ability gets a camera cut (0.65s), a callout
+    # (1.0s, or 2.0s for abilities) and a short hold afterwards (0.7s).
+    callout = 0.65 + 1.0 + 0.7
+    for index, event in enumerate(events):
+        kind = event.get("type")
+        if kind in {"DIE_ROLLED", "ABILITY_DICE_ROLLED", "DICE_ROLLED"}:
+            if event.get("noDice"):
+                continue
+            key = str(event.get("rollResultId") or event.get("rollSerial") or f"event:{index}")
+            if key in seen_rolls:
+                continue
+            seen_rolls.add(key)
+            seconds += 2.4  # camera settle + hand placement + throw + settle + reveal
+            animated = True
+        elif kind == "RACER_MOVED":
+            tiles = abs(int(event.get("to") or 0) - int(event.get("from") or 0))
+            seconds += callout + min(tiles, 15) * 0.34
+            animated = True
+        elif kind == "RACER_WARPED":
+            seconds += callout + 0.5
+            animated = True
+        elif kind == "ABILITY_TRIGGERED":
+            if not _is_redundant_ability(event, events):
+                seconds += 0.65 + 2.0 + 0.7
+                animated = True
+        elif kind == "RACER_TRIPPED":
+            seconds += callout + 0.9
+            animated = True
+        elif kind == "RACER_FINISHED":
+            seconds += 3.4 if event.get("finishPosition") in (1, 2) else 0.3
+            animated = True
+        elif kind in {"DECISION_RESOLVED", "DECISION_TIMED_OUT"}:
+            seconds += 1.9
+            animated = True
+    if animated:
+        seconds += 0.65
+    return min(seconds * PLAYBACK_PACING_SCALE, PLAYBACK_PACING_MAX_SECONDS)
+
+
+def _is_redundant_ability(event: dict[str, Any], events: list[dict[str, Any]]) -> bool:
+    """Mirror isRedundantAbilityEvent in apps/web/src/eventPresentation.ts:
+    an ability notice whose effect is already shown as a move/warp/trip is skipped."""
+    ability = event.get("abilityName")
+    for effect in events:
+        if effect.get("type") not in {"RACER_MOVED", "RACER_WARPED", "RACER_TRIPPED"}:
+            continue
+        same_source = effect.get("source") == ability or (
+            ability == "SuckerfishTarget" and effect.get("source") == "SuckerfishRide"
+        )
+        if not same_source:
+            continue
+        if (effect.get("sourcePlayerId") != event.get("sourcePlayerId")
+                or effect.get("sourceAthleteId") != event.get("sourceAthleteId")):
+            continue
+        if not event.get("athleteId") or (
+            effect.get("athleteId") == event.get("athleteId")
+            and effect.get("playerId") == event.get("playerId")
+        ):
+            return True
+    return False
+
+
+def _load_athlete_strength() -> dict[str, float]:
+    """Average victory points per racer from the bundled magsim simulations."""
+    try:
+        from importlib.resources import files
+
+        raw = files("magsim.data").joinpath("racer_stats.json").read_text(encoding="utf-8")
+        return {item["racer_name"]: float(item["avg_vp"]) for item in json.loads(raw)}
+    except Exception:  # noqa: BLE001 - bots fall back to uniform picks.
+        return {}
+
+
+ATHLETE_STRENGTH = _load_athlete_strength()
 
 
 class RoomError(Exception):
@@ -86,6 +184,9 @@ class Room:
     roll_deadline: datetime | None = None
     bot_task: asyncio.Task[None] | None = None
     bot_deadline: datetime | None = None
+    # When clients are expected to finish replaying the latest race transitions.
+    playback_until: datetime | None = None
+    bot_failures: int = 0
 
     def member(self, member_id: str) -> RoomPlayer | None:
         return self.players.get(member_id) or self.spectators.get(member_id)
@@ -395,6 +496,7 @@ class RoomManager:
     ) -> None:
         room.game_state = transition.state
         room.revision += 1
+        self._note_playback_locked(room, transition)
         self._sync_decision_timer_locked(room)
         self._sync_roll_timer_locked(room)
         envelope: dict[str, Any] = {
@@ -406,6 +508,29 @@ class RoomManager:
             envelope["actionId"] = action_id
         await self._broadcast_locked(room, envelope)
         self._sync_bot_timer_locked(room)
+
+    @staticmethod
+    def _note_playback_locked(room: Room, transition: GameTransition) -> None:
+        """Extend the expected client replay window by this transition's animation."""
+        state = transition.state
+        if state.phase not in (GamePhase.RACING, GamePhase.RACE_RESULTS, GamePhase.FINISHED):
+            room.playback_until = None
+            return
+        seconds = estimate_playback_seconds(transition.events)
+        if seconds <= 0:
+            return
+        now = datetime.now(UTC)
+        start = room.playback_until if room.playback_until and room.playback_until > now else now
+        room.playback_until = min(
+            start + timedelta(seconds=seconds),
+            now + timedelta(seconds=PLAYBACK_PACING_MAX_SECONDS),
+        )
+
+    @staticmethod
+    def _playback_remaining(room: Room, now: datetime | None = None) -> float:
+        if room.playback_until is None:
+            return 0.0
+        return max(0.0, (room.playback_until - (now or datetime.now(UTC))).total_seconds())
 
     @staticmethod
     def _lobby_open(room: Room) -> bool:
@@ -519,12 +644,15 @@ class RoomManager:
         room.decision_deadline = None
         if pending is None:
             return
+        delay = ACTION_TIME_LIMIT_SECONDS
         if not self._is_automated(room, pending.get("playerId")):
-            room.decision_deadline = datetime.now(UTC) + timedelta(seconds=ACTION_TIME_LIMIT_SECONDS)
+            # The countdown starts once the table has finished showing what led here.
+            delay += self._playback_remaining(room)
+            room.decision_deadline = datetime.now(UTC) + timedelta(seconds=delay)
         if not self.local_timers:
             return
         room.decision_task = asyncio.create_task(
-            self._decision_timeout(room, pending["id"]),
+            self._decision_timeout(room, pending["id"], delay),
             name=f"decision-timeout-{room.id}",
         )
 
@@ -536,12 +664,14 @@ class RoomManager:
         room.roll_deadline = None
         if pending is None:
             return
+        delay = ACTION_TIME_LIMIT_SECONDS
         if not self._is_automated(room, pending.get("nextPlayerId")):
-            room.roll_deadline = datetime.now(UTC) + timedelta(seconds=ACTION_TIME_LIMIT_SECONDS)
+            delay += self._playback_remaining(room)
+            room.roll_deadline = datetime.now(UTC) + timedelta(seconds=delay)
         if not self.local_timers:
             return
         room.roll_task = asyncio.create_task(
-            self._roll_timeout(room, pending["id"], pending["throwIndex"]),
+            self._roll_timeout(room, pending["id"], pending["throwIndex"], delay),
             name=f"roll-timeout-{room.id}",
         )
 
@@ -592,18 +722,18 @@ class RoomManager:
         if kind == "ROLL_START":
             return RollStartIntent(type="ROLL_START", actionId=uuid4().hex)
         if kind == "DRAFT_ATHLETE":
-            pool = [card.id for card in state.draft_pool]
+            pool = list(state.draft_pool)
             if not pool:
                 return None
             return DraftAthleteIntent(
                 type="DRAFT_ATHLETE",
                 actionId=uuid4().hex,
-                athleteId=self._rng.choice(pool),
+                athleteId=self._weighted_pick(pool, 1)[0].id,
             )
         if kind == "SELECT_RACERS":
             count = room.engine.public_state(state, player_id)["selectionCount"]
             team = [
-                card.id
+                card
                 for card in state.teams.get(player_id, ())
                 if card.id not in state.used_athlete_ids
             ]
@@ -612,7 +742,7 @@ class RoomManager:
             return SelectRacersIntent(
                 type="SELECT_RACERS",
                 actionId=uuid4().hex,
-                athleteIds=tuple(self._rng.sample(team, count)),
+                athleteIds=tuple(card.id for card in self._weighted_pick(team, count)),
             )
         if kind == "ROLL_DICE":
             return RollDiceIntent(type="ROLL_DICE", actionId=uuid4().hex)
@@ -631,6 +761,20 @@ class RoomManager:
             return AdvanceRaceIntent(type="ADVANCE_RACE", actionId=uuid4().hex)
         return None
 
+    def _weighted_pick(self, cards: list[Any], count: int) -> list[Any]:
+        """Pick `count` distinct cards, favouring racers that score well in simulations.
+
+        Strong racers are likely but not certain picks, so bots stay a little
+        unpredictable instead of always drafting the same athletes.
+        """
+        remaining = list(cards)
+        picked: list[Any] = []
+        for _ in range(min(count, len(remaining))):
+            weights = [ATHLETE_STRENGTH.get(card.engine_name, 1.5) ** 2 for card in remaining]
+            choice = self._rng.choices(range(len(remaining)), weights=weights, k=1)[0]
+            picked.append(remaining.pop(choice))
+        return picked
+
     def _sync_bot_timer_locked(self, room: Room) -> None:
         if room.bot_task is not None:
             room.bot_task.cancel()
@@ -639,16 +783,18 @@ class RoomManager:
         action = self._bot_pending_action(room)
         if action is None:
             return
-        room.bot_deadline = datetime.now(UTC) + timedelta(seconds=BOT_ACTION_DELAY_SECONDS)
+        # Let every client finish replaying the previous move before the bot acts.
+        delay = max(BOT_ACTION_DELAY_SECONDS, self._playback_remaining(room) + 0.3)
+        room.bot_deadline = datetime.now(UTC) + timedelta(seconds=delay)
         if not self.local_timers:
             return
         room.bot_task = asyncio.create_task(
-            self._bot_turn(room, action), name=f"bot-turn-{room.id}"
+            self._bot_turn(room, action, delay), name=f"bot-turn-{room.id}"
         )
 
-    async def _bot_turn(self, room: Room, action: tuple[str, str]) -> None:
+    async def _bot_turn(self, room: Room, action: tuple[str, str], delay: float) -> None:
         try:
-            await asyncio.sleep(BOT_ACTION_DELAY_SECONDS)
+            await asyncio.sleep(delay)
             async with room.lock:
                 room.bot_task = None
                 if self._bot_pending_action(room) == action:
@@ -658,7 +804,17 @@ class RoomManager:
         except asyncio.CancelledError:
             return
         except Exception:  # noqa: BLE001 - a stalled bot must not break the room loop.
+            logger.exception("Bot action %s failed in room %s", action, room.id)
+            self._retry_bot_locked(room)
+
+    def _retry_bot_locked(self, room: Room) -> None:
+        """Re-queue a failed bot action a few times instead of silently stalling."""
+        room.bot_failures += 1
+        if room.bot_failures > BOT_RETRY_LIMIT:
+            # The engine's own roll/decision timeouts still move the race on.
             room.bot_deadline = None
+            return
+        self._sync_bot_timer_locked(room)
 
     async def resolve_bot_action(self, room: Room, now: datetime | None = None) -> bool:
         async with room.lock:
@@ -679,19 +835,24 @@ class RoomManager:
             return
         intent = self._build_bot_intent(room, kind, player_id)
         if intent is None:
-            room.bot_deadline = None
+            logger.warning("Bot %s had no valid %s action in room %s", player_id, kind, room.id)
+            self._retry_bot_locked(room)
             return
-        if not await self._apply_intent_locked(room, member, intent, automated=True):
-            room.bot_deadline = None
+        if await self._apply_intent_locked(room, member, intent, automated=True):
+            room.bot_failures = 0
+        else:
+            logger.warning("Bot %s action %s was rejected in room %s", player_id, kind, room.id)
+            self._retry_bot_locked(room)
 
     async def _roll_timeout(
         self,
         room: Room,
         roll_id: str,
         throw_index: int,
+        delay: float = ACTION_TIME_LIMIT_SECONDS,
     ) -> None:
         try:
-            await asyncio.sleep(ACTION_TIME_LIMIT_SECONDS)
+            await asyncio.sleep(delay)
             async with room.lock:
                 state = room.game_state
                 pending = state.pending_roll if state else None
@@ -709,6 +870,7 @@ class RoomManager:
                 )
                 room.game_state = transition.state
                 room.revision += 1
+                self._note_playback_locked(room, transition)
                 room.roll_task = None
                 room.roll_deadline = None
                 self._sync_decision_timer_locked(room)
@@ -725,9 +887,11 @@ class RoomManager:
         except asyncio.CancelledError:
             return
 
-    async def _decision_timeout(self, room: Room, decision_id: str) -> None:
+    async def _decision_timeout(
+        self, room: Room, decision_id: str, delay: float = ACTION_TIME_LIMIT_SECONDS
+    ) -> None:
         try:
-            await asyncio.sleep(ACTION_TIME_LIMIT_SECONDS)
+            await asyncio.sleep(delay)
             async with room.lock:
                 state = room.game_state
                 if state is None or state.pending_decision is None or state.pending_decision["id"] != decision_id:
@@ -738,6 +902,7 @@ class RoomManager:
                 )
                 room.game_state = transition.state
                 room.revision += 1
+                self._note_playback_locked(room, transition)
                 room.decision_task = None
                 room.decision_deadline = None
                 if transition.state.pending_decision is not None:
@@ -771,6 +936,7 @@ class RoomManager:
             transition = room.engine.resolve_decision(state, player_id, decision_id, "", timed_out=True)
             room.game_state = transition.state
             room.revision += 1
+            self._note_playback_locked(room, transition)
             room.decision_deadline = None
             if transition.state.pending_decision is not None:
                 self._sync_decision_timer_locked(room)
@@ -802,6 +968,7 @@ class RoomManager:
             )
             room.game_state = transition.state
             room.revision += 1
+            self._note_playback_locked(room, transition)
             room.roll_deadline = None
             self._sync_decision_timer_locked(room)
             self._sync_roll_timer_locked(room)

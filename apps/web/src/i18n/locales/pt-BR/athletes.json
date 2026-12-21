@@ -1,0 +1,218 @@
+{
+  "alchemist": {
+    "name": "Alchemist",
+    "abilityTitle": "Transmuta e Vaza",
+    "summary": "Quando eu tiro 1 ou 2 no meu movimento principal, posso andar 4 em vez disso.",
+    "details": "Decida depois que o dado do movimento principal parar. Eu ando 4 em vez do valor rolado - não são 4 casas a mais. Outros modificadores do movimento principal continuam valendo."
+  },
+  "baba_yaga": {
+    "name": "Baba Yaga",
+    "abilityTitle": "Pernas pra que te quero",
+    "summary": "Faço tropeçar qualquer corredor que pare na minha casa, ou quando eu paro na casa dele.",
+    "details": "Chegar por movimento ou por teleporte ativa o poder; apenas passar pela casa não ativa. O Duelist ainda pode me desafiar, mas tropeça mesmo assim. Se o Hypnotist me teleportar para a casa dele, ele também tropeça. Tropeçar só faz perder o próximo movimento principal; nunca desliga poderes."
+  },
+  "banana": {
+    "name": "Banana",
+    "abilityTitle": "A Escorregada",
+    "summary": "Se um corredor me ultrapassar, ele tropeça.",
+    "details": "\"Ultrapassar\" é um movimento que começa atrás de mim e termina na minha frente. Começar ou parar na minha casa não conta. O alvo termina o movimento inteiro e depois tropeça. Teleporte nunca é ultrapassagem."
+  },
+  "blimp": {
+    "name": "Blimp",
+    "abilityTitle": "Soprão",
+    "summary": "Quando começo meu turno antes da segunda curva da pista, ganho +3 no movimento principal. Na curva ou depois dela, ganho -1.",
+    "details": "O bônus ou a penalidade depende de onde estou no começo do turno. Muda as casas do movimento principal, não o valor do dado, e nunca afeta movimentos de outros poderes."
+  },
+  "centaur": {
+    "name": "Centaur",
+    "abilityTitle": "Coice",
+    "summary": "Quando ultrapasso um corredor, ele anda -2.",
+    "details": "Um corredor nunca é empurrado para trás da Largada. Esse empurrão é movimento, então poderes de movimento podem ser ativados por ele. Passar por alguém com teleporte não é ultrapassar."
+  },
+  "cheerleader": {
+    "name": "Cheerleader",
+    "abilityTitle": "Vai, Vai!",
+    "summary": "Antes do meu movimento principal, posso fazer o(s) último(s) colocado(s) andar 2. Se eu fizer isso, ando 1.",
+    "details": "Todos empatados em último andam, mas eu ando só 1, não importa quantos sejam. Se eu também estiver em último, são dois movimentos separados: ando 2 e depois 1. Meu movimento principal acontece depois."
+  },
+  "coach": {
+    "name": "Coach",
+    "abilityTitle": "Bora, Time",
+    "summary": "Todos na minha casa ganham +1 no movimento principal, inclusive eu.",
+    "details": "Só mudam as casas do movimento principal, nunca o valor do dado. O movimento fixo do Legs conta como movimento principal, então também ganha o bônus."
+  },
+  "copycat": {
+    "name": "Copycat",
+    "abilityTitle": "Copiado",
+    "summary": "Tenho o poder do corredor que está liderando. Se houver empate, eu escolho.",
+    "details": "Eu copio o tempo todo, não só no meu turno. Corredores que já cruzaram a chegada não contam como líderes. Nunca copio poderes de \"antes da minha corrida\". Se meu poder e o copiado entrarem em conflito, o dele tem prioridade. Com liderança empatada, não posso trocar de poder no meio de uma ação."
+  },
+  "dicemonger": {
+    "name": "Dicemonger",
+    "abilityTitle": "Negócio de Dados",
+    "summary": "Qualquer um pode rolar de novo o movimento principal uma vez por turno. Quando outro corredor faz isso, eu ando 1.",
+    "details": "Também posso rolar de novo meu próprio movimento, mas não ando 1 por isso. Quando outro corredor usa minha rolagem extra, eu ando primeiro e ele depois. O valor antigo é descartado. A rolagem extra em si ainda ativa o Scoocher."
+  },
+  "duelist": {
+    "name": "Duelist",
+    "abilityTitle": "Duelo!",
+    "summary": "Sempre que um corredor divide a casa comigo, posso gritar DUELO! Rolamos os dados e quem tirar mais anda 2. Eu venço empates.",
+    "details": "Posso duelar várias vezes por turno, mesmo fora da minha vez - basta dividir a casa. Não posso interromper uma ação em andamento, como entre a rolagem e o movimento. Duelar com a Baba Yaga ainda me faz tropeçar, e estar tropeçado nunca bloqueia um poder."
+  },
+  "egg": {
+    "name": "Egg",
+    "abilityTitle": "Mexido",
+    "summary": "Antes da minha corrida, compro 3 corredores novos do baralho e escolho um. Tenho os poderes dele.",
+    "details": "Continuo usando a peça do Egg. Também ganho o poder de \"antes da minha corrida\" do escolhido. Não é sorteio, e não é cópia de ninguém que já está nesta corrida."
+  },
+  "flip_flop": {
+    "name": "Flip Flop",
+    "abilityTitle": "Troca-Troca",
+    "summary": "Posso deixar de rolar meu movimento principal e trocar de casa com outro corredor.",
+    "details": "A troca é um teleporte: não conta como movimento e eu não rolo. Nunca divido a casa com quem troquei - trocamos ao mesmo tempo. A troca substitui meu movimento principal."
+  },
+  "genius": {
+    "name": "Genius",
+    "abilityTitle": "Pensa Bem",
+    "summary": "Posso prever o número que vou tirar no movimento principal. Se acertar, jogo outro turno depois deste.",
+    "details": "Com o Skipper na pista, se eu prever 1 e tirar 1, o poder do Skipper, que vem depois, rouba o próximo turno. No jogo com corredor duplo, só o Genius ganha o turno extra, não meu outro corredor."
+  },
+  "gunk": {
+    "name": "Gunk",
+    "abilityTitle": "Gosmeia",
+    "summary": "Os outros corredores ganham -1 no movimento principal.",
+    "details": "Não preciso dividir a casa. Minha gosma reduz o movimento, não o número do dado, então um 6 rolado continua sendo 6 e o Lackey faz o trabalho dele. O movimento fixo do Legs também é afetado."
+  },
+  "hare": {
+    "name": "Hare",
+    "abilityTitle": "Soberba",
+    "summary": "Ganho +2 no movimento principal. Quando começo o turno sozinho na liderança, perco o movimento principal.",
+    "details": "Liderança empatada não ativa a perda, e eu não ganho nada por liderar. Movimento de poder não é movimento principal, então a perda não o restringe."
+  },
+  "heckler": {
+    "name": "Heckler",
+    "abilityTitle": "Zoação",
+    "summary": "Quando um corredor termina o turno a até 1 casa de onde começou, eu ando 2.",
+    "details": "Compare onde aquele corredor começou e terminou o turno, não a Largada da pista. Andar 1 para frente, ficar parado ou voltar 1 contam. Também vale para quem está se levantando de um tropeço e perde o movimento principal."
+  },
+  "huge_baby": {
+    "name": "Huge Baby",
+    "abilityTitle": "Muito Grande",
+    "summary": "Ninguém pode ficar na minha casa, exceto na Largada. Quando isso aconteceria, o corredor vai para a casa atrás de mim.",
+    "details": "Esse recuo não é movimento: considera-se que o corredor parou na casa atrás de mim. Se eu parar na casa da Banana e empurrá-la para trás, conta como ultrapassagem, então eu tropeço. Se o Party Animal me puxar para a casa dele, os outros que estavam lá também são empurrados para trás."
+  },
+  "hypnotist": {
+    "name": "Hypnotist",
+    "abilityTitle": "Hssssst",
+    "summary": "Antes do meu movimento principal, posso teleportar um corredor para a minha casa.",
+    "details": "O teleporte não é movimento, mas ativa poderes de parar numa casa - teleportar a Baba Yaga para mim ainda me faz tropeçar. Meu movimento principal acontece depois. Esse momento ocorre uma vez por turno."
+  },
+  "inchworm": {
+    "name": "Inchworm",
+    "abilityTitle": "Rebola",
+    "summary": "Quando outro corredor tira 1 no movimento principal, ele perde esse movimento e eu ando 1.",
+    "details": "Só importa o dado do movimento principal, não as casas que sobram após modificadores. Com o Skipper na pista, eu ando 1 primeiro e depois o Skipper joga o próximo turno."
+  },
+  "lackey": {
+    "name": "Lackey",
+    "abilityTitle": "Sim, Senhor",
+    "summary": "Quando outro corredor tira 6 no movimento principal, eu ando 2 antes dele.",
+    "details": "Poderes como o do Gunk mudam quanto se anda, não o 6 rolado, então nunca me impedem. Dados de poderes como o duelo não são dados de movimento principal."
+  },
+  "leaptoad": {
+    "name": "Leaptoad",
+    "abilityTitle": "Pula-Sapo",
+    "summary": "Enquanto me movo, pulo as casas que têm outros corredores.",
+    "details": "Sim, mesmo andando para trás. Cada casa ocupada pulada é uma ativação separada do poder, então pular duas seguidas faz o Scoocher andar 1 duas vezes. Teleporte não é movimento, então nada é pulado."
+  },
+  "legs": {
+    "name": "Legs",
+    "abilityTitle": "Corridinha",
+    "summary": "Posso deixar de rolar meu movimento principal e andar 5.",
+    "details": "Essas 5 casas continuam sendo meu movimento principal, então o -1 do Gunk e o +1 do Coach se aplicam. Nenhum dado é rolado na corridinha. Também posso recusar e rolar normalmente."
+  },
+  "lovable_loser": {
+    "name": "Lovable Loser",
+    "abilityTitle": "Own...",
+    "summary": "Antes do meu movimento principal, ganho uma ficha de bronze de 1 ponto se estiver sozinho em último.",
+    "details": "Preciso estar sozinho em último; empate não conta. A ficha é pega antes do movimento principal. Esse momento ocorre uma vez por turno."
+  },
+  "magician": {
+    "name": "Magician",
+    "abilityTitle": "Puf",
+    "summary": "Posso rolar de novo meu movimento principal até duas vezes.",
+    "details": "Só a rolagem mais recente pode ser refeita, e devo usar a última que tirei - não posso voltar a um número anterior. Toda nova rolagem ativa o Scoocher, mesmo uma que eu refaça depois."
+  },
+  "mastermind": {
+    "name": "Mastermind",
+    "abilityTitle": "Sabe-Tudo",
+    "summary": "No começo do meu primeiro turno, prevejo qual corredor vai vencer. Se eu acertar, a corrida termina na hora e eu fico em 2º.",
+    "details": "Posso prever a mim mesmo e levar os prêmios de 1º e 2º lugar. A previsão é feita uma vez, no começo do primeiro turno da corrida - não se escolhe de novo a cada turno."
+  },
+  "mouth": {
+    "name": "M.O.U.T.H.",
+    "abilityTitle": "Nhac",
+    "summary": "Quando paro numa casa com exatamente um outro corredor, ele é eliminado da corrida.",
+    "details": "Dois ou mais corredores na casa: nada de nhac. A vítima não é levada junto. Se sobrar só um corredor na corrida, ela termina na hora e esse corredor fica com o 1º ou 2º, o que couber; um 2º lugar vago não dá pontos."
+  },
+  "party_animal": {
+    "name": "Party Animal",
+    "abilityTitle": "Magnetismo Animal",
+    "summary": "Antes do meu movimento principal, todos os corredores andam 1 na minha direção. Cada outro corredor na minha casa me dá +1 no movimento principal.",
+    "details": "Quem está na frente volta e quem está atrás avança; quem já está na minha casa fica parado. Se o Huge Baby for puxado para a minha casa, todos os outros lá voltam 1 casa. Quando dois corredores se movem juntos e param como par, o Romantic ativa uma vez para cada."
+  },
+  "romantic": {
+    "name": "Romantic",
+    "abilityTitle": "Ah, o Amor!",
+    "summary": "Quando alguém para numa casa com exatamente um outro corredor, eu ando 2.",
+    "details": "Não preciso estar perto e não tenho par fixo. Chegar por teleporte conta. Três ou mais corredores numa casa não ativam. Se dois corredores se movem juntos e param como par, ativa uma vez para cada. Posso usar mesmo tropeçado."
+  },
+  "rocket_scientist": {
+    "name": "Rocket Scientist",
+    "abilityTitle": "Kabum",
+    "summary": "Quando rolo meu movimento principal, posso andar o dobro do número. Se fizer isso, tropeço.",
+    "details": "Primeiro rolo, depois decido se faço o kabum. Termino o movimento e então tropeço, perdendo meu próximo movimento principal - mas meus poderes continuam funcionando."
+  },
+  "scoocher": {
+    "name": "Scoocher",
+    "abilityTitle": "Chega pra lá",
+    "summary": "Quando o poder de outro corredor acontece, eu ando 1.",
+    "details": "Não é toda vez que outro corredor se move. O -1 do Gunk quando realmente se aplica, cada nova rolagem do Dicemonger ou do Magician e cada casa pulada pelo Leaptoad ativam separadamente. Um loop infinito de verdade roda uma vez em ordem e termina; pegar carona depois do Suckerfish não é interrompido."
+  },
+  "sisyphus": {
+    "name": "Sisyphus",
+    "abilityTitle": "Rola que Rola",
+    "summary": "Antes da minha corrida, pego 4 fichas de ponto. Quando tiro 6 no movimento principal, teleporto para a Largada e perco 1 ficha.",
+    "details": "O teleporte substitui o movimento principal, então não ando depois. Tirar mais de quatro 6 continua custando fichas enquanto eu tiver. O teleporte não é movimento, então nada é ativado por ultrapassagem ou por seguir."
+  },
+  "skipper": {
+    "name": "Skipper",
+    "abilityTitle": "Lobo do Mar",
+    "summary": "Quando alguém tira 1 no movimento principal, eu jogo em seguida.",
+    "details": "Depois que eu jogo, a ordem continua pela minha esquerda. Se eu tirar 1, jogo de novo. Com o Inchworm na pista, resolva o movimento dele primeiro. No jogo com corredor duplo, eu jogo em seguida e depois meu outro corredor."
+  },
+  "stickler": {
+    "name": "Stickler",
+    "abilityTitle": "Na Verdade...",
+    "summary": "Os outros corredores só podem andar a quantidade exata de que precisam. Se passarem da chegada, não andam.",
+    "details": "Vale para movimento principal, de poderes e todo o resto, mas nunca se aplica a mim. Por exemplo, se o Duelist vencer um duelo na casa antes da chegada, ele não cruza."
+  },
+  "suckerfish": {
+    "name": "Suckerfish",
+    "abilityTitle": "Carona!",
+    "summary": "Quando um corredor na minha casa se move, posso ir para a nova casa dele.",
+    "details": "Não basta alguém passar por mim. Quando começo a me mover com um corredor, não posso parar até ele terminar o movimento inteiro - é assim que posso cruzar a chegada. Teleporte não é movimento, então não posso segui-lo."
+  },
+  "third_wheel": {
+    "name": "Third Wheel",
+    "abilityTitle": "Vela",
+    "summary": "Antes do meu movimento principal, posso teleportar para qualquer casa com exatamente 2 corredores.",
+    "details": "Depois que chego, a casa normalmente tem três, então não é o par que o Romantic procura. Meu movimento principal acontece depois do teleporte. O teleporte não é movimento, mas ativa poderes de parar numa casa."
+  },
+  "twin": {
+    "name": "Twin",
+    "abilityTitle": "Dose Dupla",
+    "summary": "Antes da minha corrida, posso escolher um corredor que venceu uma corrida anterior e usar os poderes dele.",
+    "details": "Escolha um vencedor real de qualquer corrida anterior desta partida, mantendo a peça do Twin. Também ganho o poder de \"antes da minha corrida\" desse corredor. Não há alvo na primeira corrida, e os candidatos nunca são sorteados."
+  }
+}

@@ -142,6 +142,10 @@ export default function App() {
   const finishingRollKey = useRef<string | null>(null);
   const revealTimer = useRef<number | null>(null);
   const playbackId = useRef(0);
+  const [cpuBots, setCpuBots] = useState(4);
+  const [cpuAutoDeal, setCpuAutoDeal] = useState(true);
+  // Set while a one-click "play vs CPU" room is being created and filled with bots.
+  const cpuPlan = useRef<{ bots: number; autoDeal: boolean } | null>(null);
 
   useEffect(() => {
     if (!taunts.length) return;
@@ -274,9 +278,38 @@ export default function App() {
     else if (!snapshot) returnToEntry();
   }
 
-  function joinRoom(role: "player" | "spectator" = "player") {
-    const normalizedRoomId = roomId.trim().toUpperCase();
-    const normalizedName = playerName.trim();
+  async function playVsCpu() {
+    setError("");
+    const name = playerName.trim() || t("cpu.defaultName");
+    if (!playerName.trim()) setPlayerName(name);
+    try {
+      const response = await fetch(apiUrl("/api/rooms"), { method: "POST" });
+      if (!response.ok) return setError(t("errors.createRoom"));
+      const data = (await response.json()) as { roomId: string };
+      window.location.hash = `/room/${data.roomId}`;
+      setRoomId(data.roomId);
+      cpuPlan.current = { bots: cpuBots, autoDeal: cpuAutoDeal };
+      joinRoom("player", data.roomId, name);
+    } catch {
+      cpuPlan.current = null;
+      setError(t("errors.network"));
+    }
+  }
+
+  function startCpuMatch(message: Extract<ServerMessage, { type: "WELCOME" }>) {
+    const plan = cpuPlan.current;
+    cpuPlan.current = null;
+    if (!plan || message.game.phase !== "LOBBY" || message.game.players[0]?.id !== message.playerId) return;
+    // The server handles a socket's intents in order, so the bots are seated
+    // before the start request arrives.
+    for (let index = message.game.players.length - 1; index < plan.bots; index += 1) send({ type: "ADD_BOT" });
+    send({ type: "SET_AUTO_DEAL", autoDeal: plan.autoDeal });
+    send({ type: "START_GAME" });
+  }
+
+  function joinRoom(role: "player" | "spectator" = "player", roomOverride?: string, nameOverride?: string) {
+    const normalizedRoomId = (roomOverride ?? roomId).trim().toUpperCase();
+    const normalizedName = (nameOverride ?? playerName).trim();
     if (!normalizedRoomId || !normalizedName) return setError(t("errors.missingFields"));
     setError("");
     const session = loadSession(normalizedRoomId, role);
@@ -472,6 +505,7 @@ export default function App() {
       saveSession({ roomId: message.roomId, playerId: message.playerId,
         reconnectToken: message.reconnectToken, playerName: playerName.trim(), role: message.viewerRole ?? "player" });
       setError("");
+      startCpuMatch(message);
       return;
     }
     const previousSnapshot = authoritativeSnapshot.current;
@@ -777,6 +811,16 @@ export default function App() {
           <button className="command primary" onClick={status === "disconnected" ? () => joinRoom() : exitRoom}>{status === "disconnected" ? t("entry.join") : t("entry.cancelJoin")}</button>
           <button className="command secondary" disabled={status !== "disconnected"} onClick={() => joinRoom("spectator")}>{t("spectator.join")}</button>
           <button className="command secondary" disabled={status !== "disconnected"} onClick={createRoom}>{t("entry.createRoom")}</button>
+          <div className="cpu-dock">
+            <strong>{t("cpu.title")}</strong>
+            <label><span>{t("cpu.opponents")}</span>
+              <select value={cpuBots} onChange={(event) => setCpuBots(Number(event.target.value))}>
+                {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{t("cpu.botCount", { count })}</option>)}
+              </select>
+            </label>
+            <label className="cpu-check"><input type="checkbox" checked={cpuAutoDeal} onChange={(event) => setCpuAutoDeal(event.target.checked)} /><span>{t("cpu.autoDeal")}</span></label>
+            <button className="command primary" disabled={status !== "disconnected"} onClick={() => void playVsCpu()}>{t("cpu.play")}</button>
+          </div>
           <span className={`connection ${status}`}>{statusText}</span>
           {error && <p className="error">{error}</p>}
         </section>

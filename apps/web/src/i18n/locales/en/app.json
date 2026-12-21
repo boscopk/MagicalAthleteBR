@@ -263,5 +263,14 @@
   "board": {
     "trip": "TRIP!",
     "start": "Start"
+  },
+  "cpu": {
+    "title": "Play vs CPU",
+    "opponents": "Opponents",
+    "botCount_one": "{{count}} bot",
+    "botCount_other": "{{count}} bots",
+    "autoDeal": "Auto-deal teams (skip draft)",
+    "play": "Play vs CPU",
+    "defaultName": "Player"
   }
 }

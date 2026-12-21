@@ -1,0 +1,145 @@
+{
+  "listSeparator": ", ",
+  "participant": {
+    "racer": "Corredor",
+    "player": "Jogador"
+  },
+  "source": {
+    "dice": "Dado",
+    "tile": "Casa da pista",
+    "ability": "Poder"
+  },
+  "ability": {
+    "unknown": "Poder"
+  },
+  "event": {
+    "startDiceRolled": "{{who}} rolou {{values}}",
+    "rollOffTied": "Empate na maior rolagem, os empatados rolam de novo",
+    "athleteDrafted": "{{who}} recrutou um corredor",
+    "teamDealt": "{{who}} recebeu {{cards}} corredores automaticamente",
+    "racersLocked": "{{who}} confirmou a escalação",
+    "diceRolled": "{{who}} rolou {{value}}",
+    "dieRolled": "{{who}} rolou o dado {{index}}: {{value}}",
+    "abilityDiceRolled": "{{who}} rolou {{value}} no duelo",
+    "abilityRollResolved": "{{winner}} venceu o duelo",
+    "rollOffWon": "{{who}} joga primeiro",
+    "decisionRequired": "{{athlete}} de {{who}} usa \"{{ability}}\", aguardando a escolha",
+    "decisionResolved": "Escolha de \"{{ability}}\" de {{who}}: {{chosen}}",
+    "decisionResolvedDefault": "enviada",
+    "decisionTimedOut": "O tempo de {{who}} acabou, então \"{{ability}}\" foi decidido automaticamente",
+    "tripRecovered": "{{athlete}} de {{who}} se levanta do tropeço e perde este movimento",
+    "racerEliminated": "{{athlete}} de {{who}} foi eliminado",
+    "racerFinished": "{{athlete}} de {{who}} chegou em {{position}}º lugar",
+    "raceFinished": "A corrida {{number}} terminou",
+    "playerJoined": "{{who}} entrou na sala",
+    "playerLeft": "{{name}} saiu da sala",
+    "playerKicked": "{{name}} foi removido pelo anfitrião",
+    "playerDisconnected": "{{who}} ficou offline"
+  },
+  "moment": {
+    "line": "{{cause}} → {{name}} de {{owner}}: {{effect}}",
+    "cause": {
+      "CentaurTrample": "{{source}} passou por {{target}}",
+      "BananaTrip": "{{target}} passou por {{source}}",
+      "BabaYagaTrip": "{{target}} e {{source}} pararam na mesma casa",
+      "CoachBoostSelf": "{{source}} se esforçou neste movimento",
+      "CoachBoost": "{{target}} começou este movimento na casa de {{source}}",
+      "LongLegs": "{{target}} decidiu dar uma corridinha",
+      "HugeBabyBlocker": "{{target}} ia parar na casa de {{source}}",
+      "HugeBabyPush": "{{source}} caiu na casa de {{target}}",
+      "LackeyLoyalty": "Outro corredor tirou 6 neste movimento",
+      "InchwormCreep": "Outro corredor tirou 1 neste movimento",
+      "ScoochStep": "Outro corredor acabou de ativar um poder",
+      "SisyphusCurse": "{{source}} tirou 6 neste movimento",
+      "RocketScientistBoost": "{{source}} lançou o foguete neste movimento",
+      "HareHubris": "{{source}} começou o turno sozinho na liderança",
+      "HareSpeed": "{{source}} fez seu movimento principal",
+      "LovableLoserBonus": "{{source}} começou o turno sozinho em último",
+      "LeaptoadJump": "{{source}} chegou a uma casa com outro corredor",
+      "HypnotistWarp": "{{source}} escolheu {{target}} neste turno",
+      "FlipFlopSwap": "{{source}} trocou de casa neste turno",
+      "GunkSlimeModifier": "{{source}} está no tabuleiro, então {{target}} andou mais devagar",
+      "HecklerHeckle": "Terminou o turno a até 1 casa de onde começou",
+      "CheerleaderSupport": "{{source}} torceu pelo último colocado neste turno",
+      "PartyPull": "{{source}} começou o turno e puxou os corredores",
+      "PartySelfBoost": "{{source}} dividia uma casa antes deste movimento",
+      "SuckerfishTargetFollow": "{{target}} seguiu {{followed}}",
+      "SuckerfishTargetLocked": "{{source}} está seguindo um destino travado",
+      "MoveDeltaTile": "{{target}} parou na casa {{from}} e ativou uma casa de movimento",
+      "TripTile": "{{target}} parou numa casa de tropeço",
+      "SuckerfishRideFollow": "{{followed}} saiu da casa, então {{target}} foi junto",
+      "SuckerfishRideIdle": "Um corredor da casa se moveu, então {{source}} foi junto",
+      "ThirdWheelJoin": "{{source}} entrou numa casa com exatamente dois corredores",
+      "SkipperTurn": "Alguém tirou 1",
+      "DuelistDuel": "{{target}} venceu o duelo",
+      "VictoryPointTile": "{{target}} parou numa casa de pontos"
+    },
+    "causeFallback": {
+      "system": "Fez o movimento do dado",
+      "ability": "{{source}} ativou um efeito em {{target}}"
+    },
+    "effect": {
+      "triggered": "Poder ativado",
+      "tripped": "Tropeçou",
+      "swapped": "Trocou de casa",
+      "warped": "Teleportou para a casa {{to}}",
+      "unchanged": "Não se moveu",
+      "forward": "Avança {{count}} casas",
+      "backward": "Volta {{count}} casas",
+      "suckerfishTarget": "O destino segue o alvo",
+      "duelistDuel": "O vencedor ganha este movimento extra",
+      "longLegsJog": "Ignora o dado e anda 5",
+      "hareHubris": "Perde este movimento principal",
+      "hareSpeed": "Este movimento +2",
+      "lovableLoserBonus": "Pontos +1",
+      "leaptoadJump": "Pula casas ocupadas sem gastar passos",
+      "gunkSlime": "Este movimento -1",
+      "skipperTurn": "Joga o próximo turno",
+      "coachBoost": "Este movimento +1",
+      "hugeBabyBlocker": "Recuou 1 casa",
+      "movementAdjust": "Movimento {{value}}",
+      "scored": "Ganha {{count}} ponto"
+    }
+  },
+  "decision": {
+    "titleFallback": "Poder de {{athlete}}",
+    "skip": "Recusar",
+    "use": "Usar",
+    "chooseAction": "Escolha uma ação",
+    "suckerfishFollow": "Seguir {{name}} da casa {{from}} até a casa {{to}}?",
+    "chooseDie": "Escolha o valor do dado a usar",
+    "chooseTile": "Escolha a casa para onde teleportar",
+    "chooseCopy": "Escolha o poder de corredor para copiar",
+    "chooseRacer": "Escolha o corredor alvo",
+    "useAbility": "Usar \"{{ability}}\" desta vez?",
+    "prompt": {
+      "GeniusPrediction": "Adivinhe o próximo valor do dado. Se acertar, ganha um turno extra.",
+      "MastermindPredict": "Adivinhe qual outro corredor vai chegar em primeiro.",
+      "FlipFlopSwap": "Troque de casa com um corredor, pulando seu movimento normal neste turno. Você também pode recusar.",
+      "HypnotistWarp": "Teleporte outro corredor para a sua casa. Você também pode recusar.",
+      "DuelistDuel": "Desafie um corredor da sua casa. Os dois rolam; o maior anda 2 e o desafiante vence empates. Você também pode recusar.",
+      "ThirdWheelJoin": "Teleporte para uma casa com exatamente dois corredores. Você também pode recusar.",
+      "CopyLead": "A liderança está empatada. Escolha qual corredor copiar.",
+      "CheerleaderSupport": "Mover cada corredor em último lugar 2 casas e depois você 1?",
+      "AlchemistAlchemy": "Transformar este movimento principal em 4?",
+      "RocketScientistBoost": "Somar o valor deste dado ao seu movimento de novo? Depois você tropeça.",
+      "DicemongerDeal": "Rolar de novo? Usar o Negócio de Dados de outro corredor faz ele andar 1 casa.",
+      "MagicalReroll": "Rolar de novo? No máximo duas vezes por turno.",
+      "LongLegs": "Ignorar o dado do movimento principal e andar 5 casas? Essas casas continuam contando como seu movimento principal."
+    },
+    "optionDetail": "{{owner}} · casa {{position}}"
+  },
+  "score": {
+    "racing": "{{score}} pontos + {{race}} nesta corrida",
+    "idle": "{{score}} pontos"
+  },
+  "rollOff": {
+    "draft": "{{name}} faz a primeira escolha do recrutamento",
+    "race": "{{name}} joga primeiro nesta corrida",
+    "tie": "{{names}} empataram e rolam de novo"
+  },
+  "rewards": {
+    "first": "Primeiro prêmio",
+    "second": "Segundo prêmio"
+  }
+}

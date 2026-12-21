@@ -263,5 +263,14 @@
   "board": {
     "trip": "绊倒!",
     "start": "起点"
+  },
+  "cpu": {
+    "title": "人机对战",
+    "opponents": "对手",
+    "botCount_one": "{{count}} 个机器人",
+    "botCount_other": "{{count}} 个机器人",
+    "autoDeal": "自动发牌（跳过招募）",
+    "play": "开始人机对战",
+    "defaultName": "玩家"
   }
 }

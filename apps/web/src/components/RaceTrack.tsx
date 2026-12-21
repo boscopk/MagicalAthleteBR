@@ -66,12 +66,16 @@ function RacerToken({ id, name, color, finished }: { id: string; name: string; c
   }, [id]);
 
   if (!texture || failed) return <FallbackToken name={name} color={color} finished={finished} />;
+  // Fit the standee inside the slot without stretching it out of shape.
+  const fit = size / Math.max(texture.width, texture.height, 1);
+  const width = texture.width * fit;
+  const height = texture.height * fit;
   return <>
     {outlineOffsets.map(([x, y]) => (
-      <Sprite key={`${x}-${y}`} texture={texture} x={x} y={y} width={size} height={size}
+      <Sprite key={`${x}-${y}`} texture={texture} x={x} y={y} width={width} height={height}
         anchor={0.5} filters={[outlineFilter]} />
     ))}
-    <Sprite texture={texture} width={size} height={size} anchor={0.5} />
+    <Sprite texture={texture} width={width} height={height} anchor={0.5} />
   </>;
 }
 

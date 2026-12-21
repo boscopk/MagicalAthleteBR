@@ -31,6 +31,22 @@ export const RACER_PIECE_DIMENSIONS = {
   portraitWidth: 0.62,
   portraitHeight: 0.9,
 } as const;
+/**
+ * Racer tokens are standee cut-outs that share one pixel scale: a typical
+ * racer is ~239 px tall, Legs is taller, Huge Baby is short and wide. Keeping
+ * that scale (instead of stretching every token into the same rectangle)
+ * preserves each standee's real proportions from the physical game.
+ */
+export const STANDARD_TOKEN_PIXEL_HEIGHT = 239;
+export const DEFAULT_TOKEN_PIXELS = { width: 120, height: STANDARD_TOKEN_PIXEL_HEIGHT } as const;
+
+export function tokenPlaneSize(pixels: { width: number; height: number }, scale = 1) {
+  const unit = RACER_PIECE_DIMENSIONS.portraitHeight / STANDARD_TOKEN_PIXEL_HEIGHT;
+  const width = Math.max(1, pixels.width) * unit * scale;
+  const height = Math.max(1, pixels.height) * unit * scale;
+  return { width, height };
+}
+
 export const FINISH_BADGE_RECT = { x: 25, y: 128, width: 82, height: 116 } as const;
 
 export const REFERENCE_BOARD = { width: 1200, height: 360 } as const;

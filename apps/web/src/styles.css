@@ -25,6 +25,12 @@ input:focus { border-color: #287fc2; box-shadow: 0 0 0 3px rgba(40,127,194,.18);
 .connection { padding: 12px 8px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
 .connection.connected { color: #218548; }
 .connection.connecting { color: #bd7800; }
+.cpu-dock { display: grid; grid-column: 1 / -1; grid-template-columns: auto minmax(150px, 220px) 1fr auto; gap: 10px; align-items: end; padding-top: 12px; border-top: 2px dashed #15151555; }
+.cpu-dock > strong { align-self: center; font-family: Impact, "Arial Black", sans-serif; font-size: 1.15rem; letter-spacing: .02em; }
+.cpu-dock select { width: 100%; min-height: 48px; padding: 0 10px; color: #151515; border: 2px solid #151515; border-radius: 3px; background: white; font-weight: 700; }
+.cpu-check { display: flex; gap: 8px; align-items: center; min-height: 48px; }
+.cpu-check input { width: 20px; min-height: 20px; height: 20px; }
+@media (max-width: 700px) { .cpu-dock { grid-template-columns: 1fr; } .cpu-dock .command { width: 100%; } }
 .error { grid-column: 1 / -1; margin: 2px 0 0; color: #c5291b; font-size: .8rem; font-weight: 800; }
 
 .table { min-height: 100vh; padding-bottom: 84px; background: #f4efe4; }

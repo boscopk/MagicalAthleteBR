@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "VITE_");
+  // GitHub Pages builds pass VITE_BASE_PATH=/MagicalAthleteOL/; local and Docker builds serve from "/".
+  const base = env.VITE_BASE_PATH || "/";
   if (mode === "production") {
     const origin = env.VITE_API_ORIGIN;
     let parsed: URL;
@@ -16,7 +18,7 @@ export default defineConfig(({ mode }) => {
     }
   }
   return {
-    base: "/MagicalAthleteOL/",
+    base,
     plugins: [react(), {
       name: "room-preview-socket-errors",
       configureServer(server) {

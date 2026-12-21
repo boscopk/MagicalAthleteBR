@@ -119,3 +119,17 @@ describe("track layout", () => {
     expect(pathBetween(3, 3)).toEqual([]);
   });
 });
+
+describe("tokenPlaneSize", () => {
+  it("keeps every standee's own proportions on one shared scale", async () => {
+    const { tokenPlaneSize, RACER_PIECE_DIMENSIONS } = await import("./trackLayout");
+    const standard = tokenPlaneSize({ width: 120, height: 239 });
+    expect(standard.height).toBeCloseTo(RACER_PIECE_DIMENSIONS.portraitHeight);
+    expect(standard.width / standard.height).toBeCloseTo(120 / 239);
+    const legs = tokenPlaneSize({ width: 121, height: 356 });
+    expect(legs.height).toBeGreaterThan(standard.height * 1.4);
+    const hugeBaby = tokenPlaneSize({ width: 187, height: 172 }, 0.5);
+    expect(hugeBaby.width / hugeBaby.height).toBeCloseTo(187 / 172);
+    expect(hugeBaby.height).toBeCloseTo(172 / 239 * RACER_PIECE_DIMENSIONS.portraitHeight * 0.5);
+  });
+});

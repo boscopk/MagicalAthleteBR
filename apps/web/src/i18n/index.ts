@@ -7,10 +7,13 @@ import enRace from "./locales/en/race.json";
 import zhApp from "./locales/zh-CN/app.json";
 import zhAthletes from "./locales/zh-CN/athletes.json";
 import zhRace from "./locales/zh-CN/race.json";
+import ptApp from "./locales/pt-BR/app.json";
+import ptAthletes from "./locales/pt-BR/athletes.json";
+import ptRace from "./locales/pt-BR/race.json";
 
 // English is the source language: every key is authored in en first and
-// zh-CN carries the translation. Keep the two files structurally identical.
-export const SUPPORTED_LOCALES = ["en", "zh-CN"] as const;
+// zh-CN and pt-BR carry translations. Keep the files structurally identical.
+export const SUPPORTED_LOCALES = ["en", "pt-BR", "zh-CN"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const FALLBACK_LOCALE: Locale = "en";
@@ -18,6 +21,7 @@ const STORAGE_KEY = "magicalAthlete.locale";
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
+  "pt-BR": "Português",
   "zh-CN": "简体中文",
 };
 
@@ -29,6 +33,7 @@ function isLocale(value: string | null | undefined): value is Locale {
 export function matchLocale(tag: string): Locale | null {
   const lower = tag.toLowerCase();
   if (lower.startsWith("zh")) return "zh-CN";
+  if (lower.startsWith("pt")) return "pt-BR";
   if (lower.startsWith("en")) return "en";
   return null;
 }
@@ -68,6 +73,7 @@ void i18n.use(initReactI18next).init({
   ns: ["app", "race", "athletes"],
   resources: {
     en: { app: enApp, race: enRace, athletes: enAthletes },
+    "pt-BR": { app: ptApp, race: ptRace, athletes: ptAthletes },
     "zh-CN": { app: zhApp, race: zhRace, athletes: zhAthletes },
   },
   interpolation: { escapeValue: false },

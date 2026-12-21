@@ -1,7 +1,10 @@
+from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import TypeAdapter, ValidationError
 
 from .config import settings
@@ -33,10 +36,25 @@ async def create_room() -> dict[str, str]:
     return {"roomId": room.id}
 
 
+def origin_allowed(origin: str | None, host: str | None) -> bool:
+    """Allow listed origins, plus same-origin pages served through the gateway.
+
+    Friends usually open the game via the host's LAN address or a tunnel
+    (http://192.168.x.y:8080, https://xyz.trycloudflare.com), which no fixed
+    list can predict. A page whose origin matches the Host it connects to is
+    the game itself, so it is safe to accept.
+    """
+    if origin is None:
+        return False
+    if origin in settings.allowed_origins:
+        return True
+    return host is not None and urlparse(origin).netloc.lower() == host.lower()
+
+
 @app.websocket("/ws")
 async def room_socket(websocket: WebSocket) -> None:
     origin = websocket.headers.get("origin")
-    if origin not in settings.allowed_origins:
+    if not origin_allowed(origin, websocket.headers.get("host")):
         await websocket.close(code=1008, reason="origin not allowed")
         return
     await websocket.accept()
@@ -82,3 +100,8 @@ async def room_socket(websocket: WebSocket) -> None:
     finally:
         if room is not None and player_id is not None:
             await rooms.disconnect(room, player_id, websocket)
+
+
+# Registered last so /api and /ws keep priority over the static catch-all.
+if settings.static_dir and Path(settings.static_dir).is_dir():
+    app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="web")

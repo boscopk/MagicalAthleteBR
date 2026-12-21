@@ -13,6 +13,9 @@ class Settings(BaseSettings):
         "https://xeonliu.github.io",
     ]
     room_code_length: int = 4
+    # Optional: serve the built web client (apps/web/dist) from this server so the
+    # whole game runs on one port, e.g. for a LAN party. Empty disables it.
+    static_dir: str = ""
 
 
 settings = Settings()

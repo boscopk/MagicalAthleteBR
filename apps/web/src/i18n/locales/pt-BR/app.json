@@ -1,0 +1,276 @@
+{
+  "autoPlay": {
+    "enable": "Jogar no automático",
+    "disable": "Retomar controle",
+    "hint": "Deixe um bot rolar os dados, recrutar, escolher corredores e usar poderes. Retome o controle quando quiser."
+  },
+  "entry": {
+    "kicker": "A CORRIDA MÁGICA COMEÇOU",
+    "joinLabel": "Entrar no jogo",
+    "playerName": "Nome do jogador",
+    "playerNamePlaceholder": "Seu nome",
+    "roomCode": "Código da sala",
+    "roomCodePlaceholder": "ABCD",
+    "join": "Entrar na sala",
+    "cancelJoin": "Cancelar",
+    "createRoom": "Criar sala"
+  },
+  "spectator": {
+    "join": "Assistir corrida",
+    "seats": "Lugares de espectador",
+    "count": "Espectadores {{count}} / 20",
+    "watching": "Assistindo",
+    "leave": "Parar de assistir",
+    "reconnect": "Reconectar como espectador",
+    "selection": "Aguardando a escolha dos corredores",
+    "selectionHint": "Os corredores são revelados quando todos estiverem prontos. Você pode assistir à corrida inteira."
+  },
+  "status": {
+    "connecting": "Conectando",
+    "connected": "Online",
+    "disconnected": "Desconectado"
+  },
+  "errors": {
+    "createRoom": "Não foi possível criar a sala",
+    "network": "Não foi possível falar com o servidor. Tente de novo.",
+    "connectionTimeout": "A conexão demorou demais. Verifique sua internet e tente de novo.",
+    "missingFields": "Digite o código da sala e seu nome",
+    "kicked": "O anfitrião removeu você da sala",
+    "send": "Não foi possível enviar essa ação",
+    "notConnected": "Você ainda não está conectado a uma sala"
+  },
+  "serverErrors": {
+    "TAUNT_COOLDOWN": "Os itens estão recarregando. Tente daqui a pouco.",
+    "TAUNT_NOT_RACING": "Os itens só podem ser usados durante a corrida.",
+    "INVALID_TAUNT_TARGET": "Escolha outro jogador desta sala.",
+    "ALREADY_JOINED": "Você já está em uma sala",
+    "ALREADY_ROLLED": "Você já rolou nesta rodada",
+    "ATHLETE_ALREADY_LOCKED": "Sua escalação desta corrida já está confirmada",
+    "ATHLETE_ALREADY_USED": "Cada corredor só pode correr uma vez por partida",
+    "ATHLETE_NOT_IN_POOL": "Esse corredor não está disponível para recrutar",
+    "ATHLETE_NOT_IN_TEAM": "Esse corredor não está no seu time",
+    "CANNOT_KICK_SELF": "Você não pode se remover; use Sair da sala",
+    "DECISION_PENDING": "Termine a escolha de poder atual primeiro",
+    "GAME_ALREADY_STARTED": "A partida já começou",
+    "GAME_NOT_RUNNING": "A corrida ainda não começou",
+    "INTERNAL_ERROR": "O servidor não conseguiu processar essa ação, tente de novo",
+    "INVALID_MESSAGE": "Mensagem não reconhecida",
+    "INVALID_PLAYER_COUNT": "A partida precisa de 2 a 6 jogadores",
+    "INVALID_RACER_COUNT": "Escolha a quantidade certa de corredores diferentes para esta corrida",
+    "INVALID_RECONNECT_TOKEN": "Esse acesso de reconexão não é mais válido",
+    "JOIN_REQUIRED": "Entre em uma sala primeiro",
+    "NOT_DECIDING_PLAYER": "Só o jogador da vez pode fazer essa escolha",
+    "NOT_DRAFTING": "O recrutamento não está aberto agora",
+    "NOT_HOST": "Só o anfitrião pode fazer isso",
+    "NOT_IN_ROLL_OFF": "Você não está nesta rolagem de desempate",
+    "NOT_ROLLING_PLAYER": "Outro jogador deve rolar agora",
+    "NOT_SELECTING_ATHLETES": "A fase de escalação não está aberta agora",
+    "NOT_YOUR_PICK": "Ainda não é sua vez de recrutar",
+    "NOT_YOUR_TURN": "Ainda não é sua vez",
+    "NO_PENDING_DECISION": "Não há escolha de poder para responder agora",
+    "NO_RACE_TO_ADVANCE": "Não há corrida para continuar agora",
+    "ONLY_HOST_CAN_ADVANCE": "Só o anfitrião pode iniciar a próxima corrida",
+    "ONLY_HOST_CAN_CONFIGURE": "Só o anfitrião pode mudar o modo de jogo",
+    "ONLY_HOST_CAN_START": "Só o anfitrião pode começar a partida",
+    "PLAYER_NOT_FOUND": "Esse jogador não está na sala",
+    "ROLL_NOT_AVAILABLE": "Você não pode rolar agora",
+    "ROLL_OFF_NOT_ACTIVE": "Não é preciso rolar para começar agora",
+    "ROOM_CODE_EXHAUSTED": "Não foi possível criar a sala agora, tente de novo",
+    "ROOM_FULL": "A sala está cheia",
+    "ROOM_NOT_FOUND": "Essa sala não existe",
+    "STALE_DECISION": "Essa escolha expirou ou não é mais válida",
+    "VARIANT_REQUIRES_THREE": "O modo de corredor duplo é só para partidas de 3 jogadores"
+  },
+  "common": {
+    "player": "Jogador",
+    "you": "Você",
+    "close": "Fechar",
+    "automatic": "Escolhido automaticamente"
+  },
+  "language": {
+    "label": "Idioma",
+    "switchTo": "Mudar para {{language}}"
+  },
+  "racer": {
+    "copiedFrom": "Copiou: {{name}}",
+    "retired": "Fora de jogo",
+    "eliminated": "Eliminado",
+    "finished": "Chegou",
+    "finishPosition": "{{position}}º lugar",
+    "tripped": "Tropeçou",
+    "rules": "Regras",
+    "rulesLabel": "Ver as regras completas de {{name}}",
+    "usedUp": "Este corredor já correu nesta partida e não pode ser escolhido de novo.",
+    "selectable": {
+      "retired": "Fora de jogo, não pode correr",
+      "blocked": "Não pode ser escolhido agora",
+      "recruit": "Recrutar este corredor",
+      "deselect": "Desmarcar este corredor",
+      "select": "Escolher este corredor",
+      "details": "Detalhes ›",
+      "detailsLabel": "Ver detalhes de {{name}}",
+      "closeDetails": "Fechar detalhes",
+      "fullRules": "Regras completas e casos especiais"
+    }
+  },
+  "topbar": {
+    "room": "Sala",
+    "feed": "Narração",
+    "closeFeed": "Fechar narração"
+  },
+  "lobby": {
+    "title": "Aguardando corredores",
+    "roomCode": "Código da sala",
+    "connected": "Conectado",
+    "offline": "Offline",
+    "kick": "Remover",
+    "bot": "Bot",
+    "botSeat": "Corredor automático",
+    "addBot": "Adicionar bot",
+    "emptySeat": "Vaga livre",
+    "shareRoomCode": "Compartilhe o código da sala",
+    "threePlayerMode": "Modo de 3 jogadores",
+    "standard": "Padrão · 1 por corrida",
+    "doubleRacer": "Corredor duplo · 2 por corrida",
+    "dealMode": "Distribuição de cartas",
+    "dealManual": "Recrutamento manual · ordem serpente",
+    "dealAuto": "Distribuição automática · {{cards}} por jogador",
+    "leave": "Sair da sala",
+    "start": "Começar partida",
+    "waitingHost": "Aguardando o anfitrião"
+  },
+  "rollOff": {
+    "draftTitle": "Role para a primeira escolha",
+    "raceTitle": "Role para o primeiro turno",
+    "hint": "Compara-se primeiro o dado maior, depois o menor. Empate exato rola de novo.",
+    "showing": "Mostrando a rolagem…",
+    "resultContinues": "Continua após o resultado",
+    "waiting": "Aguardando os outros jogadores",
+    "roll": "Rolar dois dados"
+  },
+  "draft": {
+    "yourTurn": "Sua escolha",
+    "waitingFor": "Aguardando {{name}} escolher",
+    "pool": "Corredores disponíveis · ordem serpente",
+    "team": "Time",
+    "notYet": "Aguardando sua vez"
+  },
+  "selection": {
+    "title": "Escolha seus corredores",
+    "hintOne": "Escolha {{count}} corredor. Os outros jogadores não verão sua escalação.",
+    "hintMany": "Escolha {{count}} corredores. Os outros jogadores não verão sua escalação.",
+    "yourTeam": "Seu time · {{count}}",
+    "rewards": "Prêmios da corrida ① {{first}} pontos · ② {{second}} pontos",
+    "locked": "Escalação confirmada",
+    "full": "{{count}} já escolhidos. Desmarque um primeiro.",
+    "nothingPicked": "Nada escolhido ainda",
+    "reconnecting": "Aguardando reconexão",
+    "confirm": "Confirmar escalação",
+    "ready": "{{ready}} / {{total}} jogadores prontos"
+  },
+  "race": {
+    "standingsTitle": "Classificação ao vivo",
+    "standingSpace": "Casa {{position}}",
+    "loading": "Carregando a mesa 3D",
+    "otherPlayers": "Outros jogadores",
+    "roll": "Rolar",
+    "hideCards": "Ocultar corredores",
+    "showCards": "Corredores e poderes",
+    "cardsTitle": "Cartas de corredor desta corrida",
+    "cardsHeading": "Corredores em jogo"
+  },
+  "decision": {
+    "rollPreview": "Rolou",
+    "finalMove": "anda {{value}}",
+    "waitingFor": "Aguardando {{name}} escolher",
+    "replayBadge": "Escolhido",
+    "replayTimeout": "O tempo de {{name}} acabou, então \"{{label}}\" foi escolhido automaticamente",
+    "replayChosen": "{{name}} escolheu \"{{label}}\"",
+    "autoChoosing": "Escolhendo automaticamente",
+    "replayManaged": "{{name}} escolheu automaticamente \"{{label}}\""
+  },
+  "results": {
+    "finalKicker": "PLACAR FINAL",
+    "raceKicker": "CORRIDA {{number}} CONCLUÍDA",
+    "jointChampions": "Campeões empatados",
+    "winner": "{{name}} venceu",
+    "raceTitle": "Resultado da corrida",
+    "next": "Próxima corrida",
+    "waitingHost": "Aguardando o anfitrião",
+    "points": "{{score}} pontos"
+  },
+  "feed": {
+    "empty": "Nenhum evento nesta corrida ainda"
+  },
+  "momentFlow": {
+    "source": "Causado por",
+    "target": "Afetado",
+    "space": "casa"
+  },
+  "taunts": {
+    "open": "Interagir",
+    "subtitle": "SÓ PELA ZOEIRA · NÃO AFETA A CORRIDA",
+    "title": "Jogue um item de brincadeira",
+    "pickTarget": "1. Escolha um jogador",
+    "pickHint": "Escolha um jogador e depois um item abaixo",
+    "aiming": "Pronto para jogar em {{name}}",
+    "egg": "Ovo",
+    "tomato": "Tomate",
+    "cooldown": "Disponível em {{seconds}}s",
+    "thrown": "{{actor}} jogou um {{item}} em {{target}}",
+    "idle": "Abra Interagir para jogar um ovo ou tomate"
+  },
+  "race3d": {
+    "position": "Posição na corrida",
+    "eliminated": "Eliminado",
+    "finished": "Chegou",
+    "trippedSuffix": " · Tropeçou",
+    "roll": "Rolar",
+    "preparing": "Preparando o dado…",
+    "rollingValue": "Tirou {{value}}",
+    "playerRolling": "{{name}} está rolando",
+    "playingAction": "Mostrando a jogada…",
+    "dragToThrow": "Arraste o dado para a mesa e solte",
+    "waitingFor": "Aguardando {{name}}",
+    "table": "Mesa de corrida 3D",
+    "camera": "Câmera",
+    "follow": "Seguir",
+    "overview": "Visão geral"
+  },
+  "preview": {
+    "player": "Jogador {{index}}",
+    "title": "Prévia do tabuleiro",
+    "selectTrack": "Escolha um tabuleiro",
+    "view": "Visão do tabuleiro",
+    "perspective": "Mesa 3D",
+    "topDown": "Tabuleiro visto de cima",
+    "hidePieces": "Ocultar peças",
+    "showPieces": "Mostrar peças",
+    "demoMove": "Movimento de demonstração",
+    "abilityCloseUp": "Close de habilidade",
+    "rewards": "Prêmios da corrida",
+    "raceRewards": "Corrida {{race}}: troféu {{gold}} / medalha {{silver}}",
+    "demoScore": "Demonstração de +1 ponto ao parar (com som)"
+  },
+  "audio": {
+    "label": "Música de fundo",
+    "off": "Desligar a música de fundo",
+    "on": "Ligar a música de fundo",
+    "music": "♪ Música",
+    "enabled": "Ligada",
+    "disabled": "Desligada"
+  },
+  "board": {
+    "trip": "TROPEÇO!",
+    "start": "Largada"
+  },
+  "cpu": {
+    "title": "Contra a CPU",
+    "opponents": "Adversários",
+    "botCount_one": "{{count}} bot",
+    "botCount_other": "{{count}} bots",
+    "autoDeal": "Distribuir times automaticamente (pular recrutamento)",
+    "play": "Jogar contra CPU",
+    "defaultName": "Jogador"
+  }
+}

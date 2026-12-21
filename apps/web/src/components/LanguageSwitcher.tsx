@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { LOCALE_LABELS, SUPPORTED_LOCALES, setLocale, type Locale } from "../i18n";
 
-const SHORT_LABELS: Record<Locale, string> = { en: "EN", "zh-CN": "中文" };
+const SHORT_LABELS: Record<Locale, string> = { en: "EN", "pt-BR": "PT", "zh-CN": "中文" };
 
 /** Locale choice is a stored preference, so it survives a reload and a reconnect. */
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {

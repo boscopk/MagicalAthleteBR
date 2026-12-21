@@ -112,3 +112,14 @@ def test_host_can_add_a_bot_from_the_lobby() -> None:
         alice.send_json({"type": "START_GAME", "actionId": "start-1"})
         started = alice.receive_json()
         assert started["game"]["phase"] == "DRAFT_ROLL"
+
+
+def test_same_origin_pages_on_lan_or_tunnel_hosts_are_allowed() -> None:
+    from magical_athlete.main import origin_allowed
+
+    assert origin_allowed("http://localhost:5173", "localhost:8000")
+    assert origin_allowed("http://192.168.0.10:8080", "192.168.0.10:8080")
+    assert origin_allowed("https://abc.trycloudflare.com", "abc.trycloudflare.com")
+    assert not origin_allowed("https://evil.example", "192.168.0.10:8080")
+    assert not origin_allowed(None, "192.168.0.10:8080")
+    assert not origin_allowed("http://192.168.0.10:8080", None)

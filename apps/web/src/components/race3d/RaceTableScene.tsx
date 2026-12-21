@@ -15,8 +15,10 @@ import { actionId } from "../../gameClient";
 import {
   assignRacerPlacements,
   BOARD_SIZE,
+  DEFAULT_TOKEN_PIXELS,
   RACER_PIECE_DIMENSIONS,
   racerPieceScale,
+  tokenPlaneSize,
 } from "./trackLayout";
 import { createBoardCanvas, drawBoardArtwork, loadBoardAtlas } from "./boardArtwork";
 import { TableDice, type DiceLauncher, type DiceThrowState } from "./TableDice";
@@ -183,8 +185,13 @@ function RacerPiece({ athleteId, name, color, world, slotCount, tripped, finishe
   reducedMotion: boolean; slotCount: number; tripped: boolean; finished: boolean; finishPosition?: number | null; eliminated: boolean;
 }) {
   const { gl } = useThree();
+  const [tokenPixels, setTokenPixels] = useState<{ width: number; height: number }>(DEFAULT_TOKEN_PIXELS);
   const texture = useMemo(() => {
-    const next = new TextureLoader().load(assetUrl(`assets/racer-tokens/${athleteId}.webp`));
+    const next = new TextureLoader().load(assetUrl(`assets/racer-tokens/${athleteId}.webp`), (loaded) => {
+      // Size the standee from the cut-out itself so no racer is stretched or squashed.
+      const image = loaded.image as { width?: number; height?: number } | undefined;
+      if (image?.width && image.height) setTokenPixels({ width: image.width, height: image.height });
+    });
     next.colorSpace = SRGBColorSpace;
     if (festivalArtEnabled) next.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
     return next;
@@ -201,9 +208,9 @@ function RacerPiece({ athleteId, name, color, world, slotCount, tripped, finishe
   });
   const scale = racerPieceScale(slotCount);
   const baseHeight = 0.18 * scale;
-  const baseRadius = RACER_PIECE_DIMENSIONS.baseRadius * scale;
-  const portraitWidth = RACER_PIECE_DIMENSIONS.portraitWidth * scale;
-  const portraitHeight = RACER_PIECE_DIMENSIONS.portraitHeight * scale;
+  const { width: portraitWidth, height: portraitHeight } = tokenPlaneSize(tokenPixels, scale);
+  // Wide standees (Huge Baby, Sisyphus) get a base wide enough to stand on.
+  const baseRadius = Math.max(RACER_PIECE_DIMENSIONS.baseRadius * scale, portraitWidth * 0.42);
   const lean = tripped ? -Math.PI / 2 : 0;
   return <RigidBody type="kinematicPosition" ref={body} colliders={false} position={initialPosition.current}>
     <CuboidCollider args={[portraitWidth / 2, (baseHeight + portraitHeight) / 2, 0.06 * scale]}
