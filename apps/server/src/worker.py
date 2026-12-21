@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import secrets
 import string
 from datetime import UTC, datetime, timedelta
@@ -36,6 +37,9 @@ ALLOWED_ORIGINS = {
     "http://localhost:8080",
 }
 ROOM_TTL = timedelta(hours=24)
+# Alarms are scheduled in whole milliseconds and the Workers clock is coarse, so an alarm
+# can wake a hair before the deadline it was set for. Treat anything this close as due.
+ALARM_TOLERANCE = timedelta(milliseconds=250)
 intent_adapter = TypeAdapter(ClientIntent)
 
 
@@ -206,7 +210,8 @@ class RoomDurableObject(DurableObject):
         if self.room.bot_deadline is not None:
             deadlines.append(self.room.bot_deadline)
         alarm_at = min(deadlines)
-        await self.ctx.storage.setAlarm(int(alarm_at.timestamp() * 1000))
+        # Round up: rounding down could wake the room before its deadline is due.
+        await self.ctx.storage.setAlarm(math.ceil(alarm_at.timestamp() * 1000))
 
     async def fetch(self, request):
         parsed = urlparse(request.url)
@@ -300,7 +305,7 @@ class RoomDurableObject(DurableObject):
             if await self._load("") is None:
                 return
         assert self.room is not None
-        now = datetime.now(UTC)
+        now = datetime.now(UTC) + ALARM_TOLERANCE
         await self.manager.resolve_bot_action(self.room, now)
         await self.manager.resolve_expired_decision(self.room, now)
         await self.manager.resolve_expired_roll(self.room, now)
@@ -309,7 +314,7 @@ class RoomDurableObject(DurableObject):
             and self.room.decision_deadline is None
             and self.room.roll_deadline is None
             and self.room.bot_deadline is None
-            and now >= self.last_active_at + ROOM_TTL
+            and datetime.now(UTC) >= self.last_active_at + ROOM_TTL
         ):
             await self.ctx.storage.deleteAll()
             self.room = None
