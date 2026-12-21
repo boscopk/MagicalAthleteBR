@@ -6,6 +6,7 @@ import type { ActionMoment } from "../eventPresentation";
 import { athleteText } from "../i18n/athletes";
 import type { PlayerState } from "../protocol";
 import { assetUrl } from "../runtimeConfig";
+import { playerColors, type PlayerColor } from "../playerPalette";
 import { createBoardCanvas, drawBoardArtwork, loadBoardAtlas } from "./race3d/boardArtwork";
 import { assignRacerPlacements, BOARD_SIZE } from "./race3d/trackLayout";
 
@@ -14,13 +15,13 @@ interface RaceTrackProps {
   players: PlayerState[];
   finishLine: number;
   trackName: "Standard" | "WildWilds";
+  colors?: readonly PlayerColor[];
 }
 
 const WIDTH = 1200;
 const HEIGHT = 360;
 const ink = 0x171719;
 const paper = 0xf7f4e9;
-const playerColors = [0xeb3e27, 0x4b8bd2, 0xf2bd27, 0x48a657, 0xd968a9, 0x8b5eb2];
 const outlineOffsets = [
   [-2, -2], [0, -3], [2, -2], [3, 0],
   [2, 2], [0, 3], [-2, 2], [-3, 0],
@@ -79,7 +80,7 @@ function RacerToken({ id, name, color, finished }: { id: string; name: string; c
   </>;
 }
 
-export function RaceTrack({ players, finishLine, trackName, moment }: RaceTrackProps) {
+export function RaceTrack({ players, finishLine, trackName, moment, colors = playerColors("", players.length) }: RaceTrackProps) {
   const { t } = useTranslation();
   // Keep the Sprite's texture alive across map changes: Pixi applies prop
   // updates after React effects, so disposing the previous map here is unsafe.
@@ -123,7 +124,7 @@ export function RaceTrack({ players, finishLine, trackName, moment }: RaceTrackP
           const target = moment?.target.playerId === player.id && moment.target.athleteId === racer.id;
           g.clear(); g.lineStyle(4, target ? 0xff9247 : 0x37d7ec); g.drawCircle(0, 0, 29);
         }} />}
-        <RacerToken id={racer.id} name={athleteText(t, racer).name} color={playerColors[placement.playerIndex % playerColors.length]}
+        <RacerToken id={racer.id} name={athleteText(t, racer).name} color={Number.parseInt((colors[placement.playerIndex] ?? colors[0]).body.slice(1), 16)}
           finished={racer.finished} />
         {(racer.finishPosition === 1 || racer.finishPosition === 2) && <Text text={racer.finishPosition === 1 ? "✹" : "✺"} x={0} y={-34} anchor={.5}
           style={new TextStyle({ fill: racer.finishPosition === 1 ? 0xef3825 : 0xd965ab, fontSize: 28, fontWeight: "900", stroke: 0xf2bd27, strokeThickness: 2 })} />}

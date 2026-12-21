@@ -1,10 +1,11 @@
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { RigidBody, useBeforePhysicsStep, useRapier, type RapierRigidBody } from "@react-three/rapier";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { MathUtils, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { CanvasTexture, MathUtils, Matrix4, Plane, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { createDiceLifecycle, syncDiceLifecycle, takeDiceResetValue } from "../../diceLifecycle";
-import { targetQuaternion, throwVector } from "../../diceOrientation";
+import { DICE_FACE_NORMALS, targetQuaternion, throwVector } from "../../diceOrientation";
+import { PLAYER_COLORS, type PlayerColor } from "../../playerPalette";
 import { BOARD_SIZE } from "./trackLayout";
 import { actionId } from "../../gameClient";
 import { playDiceImpactSound } from "../../gameAudio";
@@ -25,6 +26,8 @@ export interface TableDiceProps {
   onSettled: () => void;
   onStateChange: (state: DiceThrowState) => void;
   registerLauncher: (launch: DiceLauncher | null) => void;
+  /** The rolling player's die colours. */
+  color?: PlayerColor;
 }
 
 const DIE_SIZE = 1.02;
@@ -32,33 +35,59 @@ const READY_POSITION = { x: 0, y: 1.05, z: BOARD_SIZE.depth / 2 - 0.34 } as cons
 const DRAG_PLANE = new Plane(new Vector3(0, 1, 0), -READY_POSITION.y);
 const MIN_INWARD_DRAG = 0.3;
 
-const pipLayouts: Record<number, Array<[number, number]>> = {
-  1: [[0, 0]],
-  2: [[-0.3, 0.3], [0.3, -0.3]],
-  3: [[-0.3, 0.3], [0, 0], [0.3, -0.3]],
-  4: [[-0.3, -0.3], [-0.3, 0.3], [0.3, -0.3], [0.3, 0.3]],
-  5: [[-0.3, -0.3], [-0.3, 0.3], [0, 0], [0.3, -0.3], [0.3, 0.3]],
-  6: [[-0.3, -0.38], [-0.3, 0], [-0.3, 0.38], [0.3, -0.38], [0.3, 0], [0.3, 0.38]],
-};
+const faceTextures = new Map<string, CanvasTexture>();
 
-function Pips({ value, face }: { value: number; face: "top" | "bottom" | "front" | "back" | "right" | "left" }) {
-  const surface = DIE_SIZE / 2 + 0.006;
-  const pipScale = DIE_SIZE / 1.4;
-  return <>{pipLayouts[value].map(([rawA, rawB], index) => {
-    const a = rawA * pipScale;
-    const b = rawB * pipScale;
-    let position: [number, number, number] = [a, b, surface];
-    let rotation: [number, number, number] = [0, 0, 0];
-    if (face === "top") { position = [a, surface, b]; rotation = [-Math.PI / 2, 0, 0]; }
-    if (face === "bottom") { position = [a, -surface, b]; rotation = [Math.PI / 2, 0, 0]; }
-    if (face === "back") { position = [-a, b, -surface]; rotation = [0, Math.PI, 0]; }
-    if (face === "right") { position = [surface, b, -a]; rotation = [0, Math.PI / 2, 0]; }
-    if (face === "left") { position = [-surface, b, a]; rotation = [0, -Math.PI / 2, 0]; }
-    return <mesh key={index} position={position} rotation={rotation}>
-      <circleGeometry args={[0.075, 18]} />
-      <meshStandardMaterial color="#171719" roughness={0.72} />
-    </mesh>;
-  })}</>;
+/** The numeral printed on one face, in the die's ink colour (like the dice in the box). */
+function numeralTexture(value: number, ink: string): CanvasTexture {
+  const key = `${value}:${ink}`;
+  const cached = faceTextures.get(key);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.font = "900 196px 'Arial Black', 'Helvetica Neue', Arial, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.lineJoin = "round";
+    context.lineWidth = 14;
+    context.strokeStyle = "rgba(20, 20, 24, 0.55)";
+    context.strokeText(String(value), 128, 138);
+    context.fillStyle = ink;
+    context.fillText(String(value), 128, 138);
+    if (value === 6) {
+      // Underline the 6 so it never reads as a 9.
+      context.fillRect(78, 226, 100, 16);
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  faceTextures.set(key, texture);
+  return texture;
+}
+
+/**
+ * Orientation of each numeral: when the die settles with `value` on top
+ * (targetQuaternion), the numeral's up points away from the camera, so the
+ * player reads it the right way up.
+ */
+export function numeralRotation(value: number): Quaternion {
+  const normal = DICE_FACE_NORMALS[value];
+  const up = new Vector3(0, 0, -1).applyQuaternion(targetQuaternion(value).invert());
+  const right = new Vector3().crossVectors(up, normal);
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, normal));
+}
+
+function Numeral({ value, ink }: { value: number; ink: string }) {
+  const texture = useMemo(() => numeralTexture(value, ink), [value, ink]);
+  const rotation = useMemo(() => numeralRotation(value), [value]);
+  const position = useMemo(() => DICE_FACE_NORMALS[value].clone().multiplyScalar(DIE_SIZE / 2 + 0.004), [value]);
+  return <mesh position={position} quaternion={rotation}>
+    <planeGeometry args={[DIE_SIZE * 0.78, DIE_SIZE * 0.78]} />
+    <meshStandardMaterial map={texture} transparent roughness={0.55} polygonOffset polygonOffsetFactor={-2} depthWrite={false} />
+  </mesh>;
 }
 
 export function inwardThrowVelocity(from: { x: number; z: number }, to: { x: number; z: number }) {
@@ -77,6 +106,7 @@ export function isInwardDiceDrag(from: { z: number }, to: { z: number }) {
 }
 
 export function TableDice(props: TableDiceProps) {
+  const dieColor = props.color ?? PLAYER_COLORS[3];
   const body = useRef<RapierRigidBody>(null);
   const handPosition = useRef(new Vector3(READY_POSITION.x, READY_POSITION.y, READY_POSITION.z));
   const preparedTurn = useRef<string>();
@@ -354,10 +384,8 @@ export function TableDice(props: TableDiceProps) {
     <mesh geometry={geometry} castShadow receiveShadow
       onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}
       onPointerCancel={cancelDrag}>
-      <meshStandardMaterial color="#f7f2e7" roughness={0.5} metalness={0.02} />
-      <Pips value={1} face="top" /><Pips value={6} face="bottom" />
-      <Pips value={2} face="front" /><Pips value={5} face="back" />
-      <Pips value={3} face="right" /><Pips value={4} face="left" />
+      <meshStandardMaterial color={dieColor.body} roughness={0.42} metalness={0.02} />
+      {[1, 2, 3, 4, 5, 6].map((value) => <Numeral key={value} value={value} ink={dieColor.ink} />)}
     </mesh>
   </RigidBody></>;
 }

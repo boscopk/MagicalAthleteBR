@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { athleteText } from "../i18n/athletes";
 import type { PlayerState } from "../protocol";
 import { raceStandings } from "../raceStandings";
+import { playerColors, type PlayerColor } from "../playerPalette";
 
-const playerColors = ["red", "blue", "yellow", "green", "pink", "purple"];
 
-export function RaceLeaderboard({ players, viewerId, activePlayerId, activeAthleteId }: {
+export function RaceLeaderboard({ players, viewerId, activePlayerId, activeAthleteId, colors = playerColors("", players.length) }: {
   players: PlayerState[]; viewerId: string; activePlayerId: string | null; activeAthleteId?: string | null;
+  colors?: readonly PlayerColor[];
 }) {
   const { t } = useTranslation();
   return <aside className="race-leaderboard" aria-label={t("race.standingsTitle")}>
@@ -15,7 +16,7 @@ export function RaceLeaderboard({ players, viewerId, activePlayerId, activeAthle
     <ol>{raceStandings(players).map(({ player, playerIndex, racer, rank }) => <li
       key={`${player.id}:${racer.id}`} className={player.id === activePlayerId && racer.id === activeAthleteId ? "active" : ""}>
       <strong className="standing-rank">{rank ?? "—"}</strong>
-      <span className={`color-chip ${playerColors[playerIndex]}`} />
+      <span className={`color-chip ${colors[playerIndex]?.key ?? ""}`} />
       <span className="standing-player"><strong>{player.name}{player.id === viewerId && <small> · {t("common.you")}</small>}</strong>
         <small>{athleteText(t, racer).name}</small></span>
       <span className="standing-position">{racer.eliminated ? t("racer.eliminated")

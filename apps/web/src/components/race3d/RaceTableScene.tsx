@@ -21,6 +21,7 @@ import {
   standeeThickness,
 } from "./trackLayout";
 import { standeeOutline } from "./standeeShape";
+import { playerColors, type PlayerColor } from "../../playerPalette";
 import { createBoardCanvas, drawBoardArtwork, loadBoardAtlas } from "./boardArtwork";
 import { TableDice, type DiceLauncher, type DiceThrowState } from "./TableDice";
 import { boardTextureScale, racePixelRatio } from "./renderQuality";
@@ -37,6 +38,8 @@ export interface RaceTableSceneProps {
   trackName: "Standard" | "WildWilds";
   focus?: { athleteId: string; playerId?: string; close: boolean } | null;
   activePlayerId?: string | null;
+  /** Seat colours (the players' dice), in player order. */
+  colors?: readonly PlayerColor[];
   dice: {
     enabled: boolean;
     playbackBusy?: boolean;
@@ -46,6 +49,8 @@ export interface RaceTableSceneProps {
     autoThrow: boolean;
     resetKey: number;
     activePlayerName: string;
+    /** Player whose die is on the table. */
+    ownerId?: string | null;
     onThrow: (throwId: string) => void;
     onSettled: () => void;
   };
@@ -290,7 +295,7 @@ function RacerPiece({ athleteId, name, world, pieceScale, tripped, finished, fin
   </RigidBody>;
 }
 
-function RacerFleet({ players, finishLine, reducedMotion, moment, focus }: Pick<RaceTableSceneProps, "players" | "finishLine" | "moment" | "focus"> & { reducedMotion: boolean }) {
+function RacerFleet({ players, finishLine, reducedMotion, moment, focus, colors }: Pick<RaceTableSceneProps, "players" | "finishLine" | "moment" | "focus"> & { reducedMotion: boolean; colors: readonly PlayerColor[] }) {
   const racers = players.flatMap((player, playerIndex) => player.activeRacers.map((racer) => ({
     athleteId: racer.id,
     playerIndex,
@@ -305,9 +310,12 @@ function RacerFleet({ players, finishLine, reducedMotion, moment, focus }: Pick<
     const player = players[placement.playerIndex];
     const racer = player.activeRacers.find((item) => item.id === placement.athleteId)!;
     return <RacerPiece key={`${player.id}:${racer.id}`} athleteId={racer.id} name={athleteText(t, racer).name}
-      highlight={moment?.target.playerId === player.id && moment.target.athleteId === racer.id ? "#ff9247"
-        : moment?.source.playerId === player.id && moment.source.athleteId === racer.id ? "#37d7ec"
-        : focus?.athleteId === racer.id && (!focus.playerId || focus.playerId === player.id) ? "#37d7ec" : undefined}
+      // The ring is always the owner's colour, so it does not change hue when
+      // the same racer goes from rolling (focus) to moving (moment target).
+      highlight={(moment?.target.playerId === player.id && moment.target.athleteId === racer.id)
+        || (moment?.source.playerId === player.id && moment.source.athleteId === racer.id)
+        || (focus?.athleteId === racer.id && (!focus.playerId || focus.playerId === player.id))
+        ? colors[placement.playerIndex]?.body : undefined}
       reducedMotion={reducedMotion} world={placement.world} pieceScale={placement.pieceScale} tripped={racer.tripped}
       finished={racer.finished} finishPosition={racer.finishPosition} eliminated={racer.eliminated} />;
   })}</>;
@@ -336,7 +344,7 @@ function TableAndBounds() {
   </RigidBody>;
 }
 
-function Scene({ turnKey, moment, taunts = [], onPropImpact, players, finishLine, trackName, dice, focus, activePlayerId, overview, reducedMotion, onDiceStateChange, registerDiceLauncher }: RaceTableSceneProps & {
+function Scene({ turnKey, moment, taunts = [], onPropImpact, players, finishLine, trackName, dice, focus, activePlayerId, colors = playerColors("", players.length), overview, reducedMotion, onDiceStateChange, registerDiceLauncher }: RaceTableSceneProps & {
   overview: boolean; reducedMotion: boolean;
   onDiceStateChange: (state: DiceThrowState) => void;
   registerDiceLauncher: (launcher: DiceLauncher | null) => void;
@@ -354,8 +362,8 @@ function Scene({ turnKey, moment, taunts = [], onPropImpact, players, finishLine
     <Physics gravity={[0, -12, 0]}>
       <TableAndBounds />
       <TrackBoard trackName={trackName} />
-      <Suspense fallback={null}><RacerFleet focus={focus} moment={moment} players={players} finishLine={finishLine} reducedMotion={reducedMotion} /></Suspense>
-      <TableDice turnKey={turnKey} {...dice} reducedMotion={reducedMotion} onStateChange={onDiceStateChange} registerLauncher={registerDiceLauncher} />
+      <Suspense fallback={null}><RacerFleet colors={colors} focus={focus} moment={moment} players={players} finishLine={finishLine} reducedMotion={reducedMotion} /></Suspense>
+      <TableDice turnKey={turnKey} {...dice} color={colors[Math.max(0, players.findIndex((player) => player.id === (dice.ownerId ?? activePlayerId)))] ?? colors[0]} reducedMotion={reducedMotion} onStateChange={onDiceStateChange} registerLauncher={registerDiceLauncher} />
     </Physics>
   </>;
 }

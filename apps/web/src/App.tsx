@@ -22,6 +22,7 @@ import { collectUnseenRollValues, latestAuthoritativeRollValue } from "./rollPre
 import { canRollRaceDice, raceDiceTurnKey, raceRollFocus } from "./raceControls";
 import { apiUrl, assetUrl } from "./runtimeConfig";
 import { scoreLabel } from "./scorePresentation";
+import { playerColors } from "./playerPalette";
 import { playCharacterScoreSound, playMoveSound, playFireworkSound, playTripSound, playPropImpactSound, unlockGameAudio } from "./gameAudio";
 
 type ConnectionStatus = "connecting" | "connected" | "disconnected";
@@ -47,7 +48,6 @@ type ViewState = {
 const RaceTableScene = lazy(() => import("./components/race3d/RaceTableScene").then((module) => ({ default: module.RaceTableScene })));
 const use3DRaceTable = new URLSearchParams(window.location.search).get("race3d") !== "false";
 
-const playerColors = ["red", "blue", "yellow", "green", "pink", "purple"];
 const tracks = ["Mild Mile", "Mild Mile", "Wild Wilds", "Wild Wilds"];
 const cardAccents: Record<string, string> = {
   alchemist: "#f6d51f", baba_yaga: "#68aeda", banana: "#d965ab", blimp: "#68aeda",
@@ -204,6 +204,8 @@ export default function App() {
   const controlSnapshot = viewState.authoritative;
   const playbackBusy = viewState.playbackBusy;
   const game = snapshot?.game;
+  // Each seat is dealt one of the box's coloured dice, shuffled by room code.
+  const seatColors = playerColors(roomId, game?.players.length ?? 0);
   const controlGame = controlSnapshot?.game ?? game;
   const me = game?.players.find((player) => player.id === playerId);
   const controlMe = controlGame?.players.find((player) => player.id === playerId);
@@ -889,7 +891,7 @@ export default function App() {
         <section className="lobby-stage stage">
           <div className="stage-title"><p className="kicker">2–6 PLAYERS</p><h2>{t("lobby.title")}</h2><p>{t("lobby.roomCode")} <strong>{snapshot.roomId}</strong></p></div>
           <div className="lobby-players">
-            {game!.players.map((player, index) => <div className={`seat ${playerColors[index]} ${player.isBot ? "bot" : ""}`} key={player.id}>
+            {game!.players.map((player, index) => <div className={`seat ${seatColors[index].key} ${player.isBot ? "bot" : ""}`} key={player.id}>
               <span>{index + 1}</span><strong>{player.name}{player.isBot && <em className="seat-badge">{t("lobby.bot")}</em>}</strong>
               <small>{player.id === playerId ? t("common.you") : player.isBot ? t("lobby.botSeat") : player.connected ? t("lobby.connected") : t("lobby.offline")}</small>
               {isHost && player.id !== playerId && <button className="seat-kick" disabled={status !== "connected"} onClick={() => send({ type: "KICK_PLAYER", targetPlayerId: player.id })}>{t("lobby.kick")}</button>}
@@ -917,7 +919,7 @@ export default function App() {
           <div className="stage-title"><p className="kicker">{game!.phase === "DRAFT_ROLL" ? "DRAFT ORDER" : `RACE ${game!.raceNumber}`}</p>
             <h2>{game!.phase === "DRAFT_ROLL" ? t("rollOff.draftTitle") : t("rollOff.raceTitle")}</h2></div>
           <div className="dice-table">
-            {game!.players.map((player, index) => <div className={`roll-seat ${rollOffResult?.winnerId === player.id ? "roll-winner" : ""} ${playerColors[index]} ${game!.rollCandidateIds.includes(player.id) ? "candidate" : ""}`} key={player.id}>
+            {game!.players.map((player, index) => <div className={`roll-seat ${rollOffResult?.winnerId === player.id ? "roll-winner" : ""} ${seatColors[index].key} ${game!.rollCandidateIds.includes(player.id) ? "candidate" : ""}`} key={player.id}>
               <span className="avatar">{player.name.slice(0, 1)}</span><strong>{player.name}</strong>
               <div className="dice-pair">{player.rollValues ? player.rollValues.map((die, dieIndex) => <span key={dieIndex}>{die}</span>) : <span className="waiting">?</span>}</div>
             </div>)}
@@ -934,7 +936,7 @@ export default function App() {
               : t("draft.waitingFor", { name: game!.players.find((p) => p.id === game!.activePlayerId)?.name })}</h2></div><p>{t("draft.pool")}</p></div>
           <div className="draft-layout">
             <div className="draft-pool">{game!.draftPool.map((athlete) => <SelectionCard key={athlete.id} athlete={athlete} accent={cardAccents[athlete.id] ?? "#f2bd27"} recruit disabled={autoPlay || game!.activePlayerId !== playerId || status !== "connected"} reason={t("draft.notYet")} onChoose={() => send({ type: "DRAFT_ATHLETE", athleteId: athlete.id })} />)}</div>
-            <aside className="team-board"><h3>{t("draft.team")}</h3>{game!.players.map((player, index) => <div className="team-row" key={player.id}><span className={`color-chip ${playerColors[index]}`} /><strong>{player.name}</strong><div>{player.team.map((athlete) => <span title={cardName(athlete)} key={athlete.id}>{cardName(athlete).slice(0, 1)}</span>)}</div><small>{player.team.length} / {game!.cardsPerPlayer}</small></div>)}</aside>
+            <aside className="team-board"><h3>{t("draft.team")}</h3>{game!.players.map((player, index) => <div className="team-row" key={player.id}><span className={`color-chip ${seatColors[index].key}`} /><strong>{player.name}</strong><div>{player.team.map((athlete) => <span title={cardName(athlete)} key={athlete.id}>{cardName(athlete).slice(0, 1)}</span>)}</div><small>{player.team.length} / {game!.cardsPerPlayer}</small></div>)}</aside>
           </div>
         </section>
       )}
@@ -953,7 +955,7 @@ export default function App() {
           <div className="race-heading"><div><p className="kicker">RACE {game!.raceNumber} / 4</p><h2>{tracks[game!.raceNumber - 1]}</h2></div><RaceRewards rewards={game!.raceRewards} /></div>
           {moment && !use3DRaceTable && <div className="race-moment-slot"><ActionMoment moment={moment} /></div>}
           {use3DRaceTable ? <Suspense fallback={<div className="race-table-loading" aria-label={t("race.loading")} />}>
-            <RaceTableScene decision={decisionPanel} taunts={taunts} onPropImpact={handlePropImpact} turnKey={rollAnimation?.autoThrow ? `playback-${rollAnimation.revision}-${rollAnimation.index}` : raceDiceTurnKey(game!, playbackBusy)} moment={moment} focus={cameraFocus ?? (game!.pendingDecision ? { athleteId: game!.pendingDecision.athleteId, playerId: game!.pendingDecision.playerId, close: true } : raceRollFocus(game!))} activePlayerId={game!.activePlayerId} players={game!.players} finishLine={game!.finishLine} trackName={game!.trackName} dice={{
+            <RaceTableScene decision={decisionPanel} taunts={taunts} onPropImpact={handlePropImpact} turnKey={rollAnimation?.autoThrow ? `playback-${rollAnimation.revision}-${rollAnimation.index}` : raceDiceTurnKey(game!, playbackBusy)} moment={moment} focus={cameraFocus ?? (game!.pendingDecision ? { athleteId: game!.pendingDecision.athleteId, playerId: game!.pendingDecision.playerId, close: true } : raceRollFocus(game!))} activePlayerId={game!.activePlayerId} colors={seatColors} players={game!.players} finishLine={game!.finishLine} trackName={game!.trackName} dice={{
               playbackBusy,
               enabled: !autoPlay && canRollRaceDice(
                 controlGame,
@@ -965,13 +967,15 @@ export default function App() {
               rollKey: rollAnimation?.throwKey ?? `idle-${game!.raceNumber}`,
               autoThrow: rollAnimation?.autoThrow ?? false,
               resetKey: diceResetKey,
+              // The die belongs to whoever is rolling: the replayed roller during playback.
+              ownerId: (rollAnimation ? cameraFocus?.playerId : undefined) ?? game!.pendingRoll?.nextPlayerId ?? game!.activePlayerId,
               activePlayerName: game!.players.find((player) => player.id === (game!.pendingRoll?.nextPlayerId ?? game!.activePlayerId))?.name ?? t("race.otherPlayers"),
               onThrow: throwRaceDice,
               onSettled: () => finishDiceAnimation(`${rollAnimation?.revision}-${rollAnimation?.index}`),
             }} />
-          </Suspense> : <div className="track-wrap"><RaceTrack moment={moment} players={game!.players} finishLine={game!.finishLine} trackName={game!.trackName} /></div>}
+          </Suspense> : <div className="track-wrap"><RaceTrack colors={seatColors} moment={moment} players={game!.players} finishLine={game!.finishLine} trackName={game!.trackName} /></div>}
           <div className="race-console">
-            <div className="score-strip">{game!.players.map((player, index) => <div className={game!.activePlayerId === player.id ? "active" : ""} key={player.id}><span className={`color-chip ${playerColors[index]}`} /><strong>{player.name}</strong><small>{scoreLabel(player, game!.phase, t)}</small></div>)}</div>
+            <div className="score-strip">{game!.players.map((player, index) => <div className={game!.activePlayerId === player.id ? "active" : ""} key={player.id}><span className={`color-chip ${seatColors[index].key}`} /><strong>{player.name}</strong><small>{scoreLabel(player, game!.phase, t)}</small></div>)}</div>
             <p className="taunt-recap" aria-live="polite">{latestTaunt ? `${propEmoji(latestTaunt.item)} ${t("taunts.thrown", { actor: latestTaunt.actorName, target: latestTaunt.targetName, item: t(`taunts.${latestTaunt.item}`) })}` : t("taunts.idle")}</p>
             {!use3DRaceTable && <button className="command dice-command" disabled={autoPlay || !canRollRaceDice(
               controlGame,
@@ -980,13 +984,13 @@ export default function App() {
             )} onClick={() => throwRaceDice(actionId())}>{t("race.roll")}</button>}
           </div>
           {use3DRaceTable && <button className="race-details-toggle" aria-expanded={raceDetailsOpen} aria-controls="race-roster" onClick={() => setRaceDetailsOpen(!raceDetailsOpen)}>{raceDetailsOpen ? t("race.hideCards") : t("race.showCards")}</button>}
-          <RaceLeaderboard players={game!.players} viewerId={playerId} activePlayerId={game!.activePlayerId} activeAthleteId={game!.activeAthleteId} />
+          <RaceLeaderboard colors={seatColors} players={game!.players} viewerId={playerId} activePlayerId={game!.activePlayerId} activeAthleteId={game!.activeAthleteId} />
           <RaceRosterLayer open={raceDetailsOpen} inline={!use3DRaceTable} onClose={() => setRaceDetailsOpen(false)}>
           <section id="race-roster" className="race-roster" aria-label={t("race.cardsTitle")}>
             <div className="race-roster-heading"><p className="kicker">RACERS IN PLAY</p><h3>{t("race.cardsHeading")}</h3></div>
             <div className="race-roster-scroll">
               {game!.players.map((player, index) => <article className={`racer-owner ${game!.activePlayerId === player.id ? "active" : ""}`} key={player.id}>
-                <header><span className={`color-chip ${playerColors[index]}`} /><strong>{player.name}</strong>{player.id === playerId && <small>{t("common.you")}</small>}</header>
+                <header><span className={`color-chip ${seatColors[index].key}`} /><strong>{player.name}</strong>{player.id === playerId && <small>{t("common.you")}</small>}</header>
                 <div>{player.activeRacers.map((racer) => <RacerCard key={racer.id} athlete={racer} status={racerStatus(racer, t)} />)}</div>
               </article>)}
             </div>
