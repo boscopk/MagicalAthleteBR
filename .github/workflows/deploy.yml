@@ -42,7 +42,7 @@ jobs:
         working-directory: apps/web
         env:
           VITE_API_ORIGIN: ${{ vars.CLOUDFLARE_API_ORIGIN }}
-          VITE_BASE_PATH: /MagicalAthleteOL/
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

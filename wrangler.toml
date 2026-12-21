@@ -3,6 +3,11 @@ main = "apps/server/src/worker.py"
 compatibility_date = "2026-07-12"
 compatibility_flags = ["python_workers"]
 
+# Sites extras que podem abrir salas (separados por vírgula), além dos que já estão
+# em apps/server/src/worker.py. Ex.: "https://meusite.com,https://outro.pages.dev"
+[vars]
+ALLOWED_ORIGINS = ""
+
 [[rules]]
 type = "Data"
 globs = ["**/*.json"]

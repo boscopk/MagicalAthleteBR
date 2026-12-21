@@ -231,10 +231,55 @@ Também dá para rodar `make test` na raiz, onde houver `make`.
 
 ## Publicação
 
-O projeto original publica o site no GitHub Pages ([deploy.yml](.github/workflows/deploy.yml)) e o
-servidor num Cloudflare Worker com Durable Objects ([wrangler.toml](wrangler.toml)). Neste fork isso
-ainda não está configurado. Deixe o GitHub Actions desligado até configurar, senão o deploy falha a
-cada envio para a `main`. Os passos completos estão no [README em inglês](README.en.md#deployment).
+O jogo fica no ar sem depender do seu PC, em duas partes gratuitas:
+
+- **Site:** no GitHub Pages, publicado pelo [deploy.yml](.github/workflows/deploy.yml) a cada envio
+  para a `main`, em `https://<usuário>.github.io/<repositório>/`.
+- **Servidor das salas:** num Cloudflare Worker com Durable Objects ([wrangler.toml](wrangler.toml),
+  código em [worker.py](apps/server/src/worker.py)). Publicado a partir do seu PC, só quando o servidor
+  muda.
+
+### 1. Servidor na Cloudflare (uma vez)
+
+Precisa de uma conta grátis na [Cloudflare](https://dash.cloudflare.com/sign-up), do
+[uv](https://docs.astral.sh/uv/) e do Node 20 ou 22. Na pasta do projeto:
+
+```powershell
+npm install                     # instala o wrangler 4
+uv sync
+uv run pywrangler login         # abre o navegador para autorizar sua conta
+uv run pywrangler deploy
+```
+
+No fim, o deploy mostra o endereço do servidor, algo como
+`https://magical-athlete-api.<seu-subdominio>.workers.dev`. Abra `.../api/health` nele: deve
+aparecer `{"status": "ok"}`.
+
+O servidor só aceita salas criadas pelos sites listados em `ALLOWED_ORIGINS`, no
+[worker.py](apps/server/src/worker.py). `https://boscopk.github.io` já está lá. Para outro endereço,
+coloque-o na variável `ALLOWED_ORIGINS` do [wrangler.toml](wrangler.toml) e publique de novo.
+
+Para testar o servidor no PC antes de publicar: `uv run pywrangler dev` (fica em
+`http://localhost:8787`).
+
+### 2. Site no GitHub Pages (uma vez)
+
+No repositório do GitHub:
+
+1. **Settings › Secrets and variables › Actions › Variables:** crie `CLOUDFLARE_API_ORIGIN` com o
+   endereço do servidor do passo 1 (sem `/` no final).
+2. **Settings › Pages › Source:** escolha `GitHub Actions`.
+3. **Actions:** se aparecer o aviso de fork, ative os workflows. Depois rode o
+   "Test and deploy GitHub Pages" (ou envie algo para a `main`).
+
+O site fica em `https://<usuário>.github.io/<repositório>/`, e o link de uma sala fica como
+`.../#/room/ABCD`.
+
+### Limites do plano grátis
+
+A Cloudflare tem limites diários de uso no plano gratuito, mais do que suficientes para partidas entre
+amigos. Salas paradas por 24 horas são apagadas sozinhas. Os passos originais, em inglês, estão no
+[README em inglês](README.en.md#deployment).
 
 ## Créditos
 

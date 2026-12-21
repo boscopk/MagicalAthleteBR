@@ -1,0 +1,8 @@
+{
+  "name": "magical-athlete-worker",
+  "private": true,
+  "description": "Ferramentas para publicar o servidor no Cloudflare Workers",
+  "devDependencies": {
+    "wrangler": "^4.42.1"
+  }
+}

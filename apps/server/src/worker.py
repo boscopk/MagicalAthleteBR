@@ -28,6 +28,7 @@ from magical_athlete.snapshots import (
 )
 
 ALLOWED_ORIGINS = {
+    "https://boscopk.github.io",
     "https://xeonliu.github.io",
     "https://magical-athlete.pages.dev",
     "https://html-classic.itch.zone",
@@ -38,9 +39,19 @@ ROOM_TTL = timedelta(hours=24)
 intent_adapter = TypeAdapter(ClientIntent)
 
 
-def json_response(data: dict, status: int = 200, origin: str | None = None) -> Response:
+def allowed_origins(env) -> set[str]:
+    """Built-in origins plus any listed in the ALLOWED_ORIGINS var (comma separated)."""
+    extra = getattr(env, "ALLOWED_ORIGINS", None)
+    if not isinstance(extra, str):
+        return ALLOWED_ORIGINS
+    return ALLOWED_ORIGINS | {item.strip().rstrip("/") for item in extra.split(",") if item.strip()}
+
+
+def json_response(
+    data: dict, status: int = 200, origin: str | None = None, allowed: set[str] = ALLOWED_ORIGINS
+) -> Response:
     headers = {"content-type": "application/json"}
-    if origin in ALLOWED_ORIGINS:
+    if origin in allowed:
         headers.update({
             "access-control-allow-origin": origin,
             "vary": "Origin",
@@ -65,13 +76,18 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request):
         parsed = urlparse(request.url)
         origin = request.headers.get("origin")
+        allowed = allowed_origins(self.env)
+
+        def reply(data: dict, status: int = 200, cors: bool = True) -> Response:
+            return json_response(data, status, origin if cors else None, allowed)
+
         if request.method == "OPTIONS":
-            return json_response({}, origin=origin)
+            return reply({})
         if parsed.path == "/api/health" and request.method == "GET":
-            return json_response({"status": "ok"}, origin=origin)
+            return reply({"status": "ok"})
         if parsed.path == "/api/rooms" and request.method == "POST":
-            if origin and origin not in ALLOWED_ORIGINS:
-                return json_response({"error": "origin not allowed"}, 403)
+            if origin and origin not in allowed:
+                return reply({"error": "origin not allowed"}, 403, cors=False)
             for _ in range(20):
                 room_id = "".join(secrets.choice(string.ascii_uppercase) for _ in range(4))
                 stub = self.env.ROOMS.getByName(room_id)
@@ -79,17 +95,17 @@ class Default(WorkerEntrypoint):
                     Request(f"https://room/init?roomId={room_id}", method="POST")
                 )
                 if response.status == 201:
-                    return json_response({"roomId": room_id}, 201, origin)
-            return json_response({"error": "room code exhausted"}, 503, origin)
+                    return reply({"roomId": room_id}, 201)
+            return reply({"error": "room code exhausted"}, 503)
         if parsed.path == "/ws" and request.method == "GET":
-            if origin not in ALLOWED_ORIGINS:
-                return json_response({"error": "origin not allowed"}, 403)
+            if origin not in allowed:
+                return reply({"error": "origin not allowed"}, 403, cors=False)
             room_id = parse_qs(parsed.query).get("roomId", [""])[0].upper()
             if len(room_id) != 4 or not room_id.isalpha():
-                return json_response({"error": "invalid room id"}, 400, origin)
+                return reply({"error": "invalid room id"}, 400)
             stub = self.env.ROOMS.getByName(room_id)
             return await stub.fetch(request)
-        return json_response({"error": "not found"}, 404, origin)
+        return reply({"error": "not found"}, 404)
 
 
 class RoomDurableObject(DurableObject):
