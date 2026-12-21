@@ -1,246 +1,240 @@
-> **Magical Athlete BR** — fork with fixes (bot pacing, play-vs-CPU mode, chunky 3D standees, coloured
-> dice, card-style racer cards, Brazilian Portuguese). Unofficial, non-commercial fan project, not
-> affiliated with CMYK or Asmodee; all game content belongs to its owners. In Portuguese:
-> [LEIA-ME.md](LEIA-ME.md). Original project: [xeonliu/MagicalAthelete](https://github.com/xeonliu/MagicalAthelete).
+<h1 align="center">Magical Athlete BR</h1>
 
-<h1 align="center">Magical Athlete Online</h1>
-
-<h3 align="center">The magical, chaotic track meet — playable in any browser</h3>
+<h3 align="center">A corrida mágica e caótica, para jogar no navegador com os amigos ou contra a CPU</h3>
 
 <p align="center">
-  <a href="https://magical-athlete.pages.dev/"><b>Play online</b></a> |
-  <a href="docs/rules.md"><b>Rules</b></a> |
-  <a href="docs/protocol.md"><b>Protocol</b></a> |
-  <a href="#architecture"><b>Architecture</b></a> |
+  <a href="#como-jogar"><b>Como jogar</b></a> |
+  <a href="#o-que-mudou-em-relação-ao-original"><b>O que mudou</b></a> |
+  <a href="#arquitetura"><b>Arquitetura</b></a> |
+  <a href="README.en.md"><b>English</b></a> |
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/xeonliu/MagicalAthelete/actions/workflows/deploy.yml"><img alt="Test and deploy" src="https://github.com/xeonliu/MagicalAthelete/actions/workflows/deploy.yml/badge.svg"></a>
-  <img alt="Players" src="https://img.shields.io/badge/players-2--6-E34A36">
+  <img alt="Jogadores" src="https://img.shields.io/badge/jogadores-2--6-E34A36">
   <img alt="React 18" src="https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-authoritative_server-009688?logo=fastapi&logoColor=white">
-  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-servidor_autoritativo-009688?logo=fastapi&logoColor=white">
+  <img alt="Idioma" src="https://img.shields.io/badge/idioma-pt--BR-2f9a4a">
 </p>
+
+> **Projeto de fã, não oficial e sem fins comerciais.** Não tem nenhuma relação com a CMYK nem com a
+> Asmodee. *Magical Athlete*, os personagens, as ilustrações, as peças, os tabuleiros e os textos das
+> cartas pertencem à [CMYK](https://www.cmyk.games/products/magical-athlete). Se você gostou, compre o
+> jogo de tabuleiro.
+
+## Sobre
+
+Este repositório é um fork do [Magical Athlete Online](https://github.com/xeonliu/MagicalAthelete), de
+**xeonliu**, que implementa no navegador o jogo de tabuleiro *Magical Athlete*, da CMYK, com
+**multijogador em tempo real para 2 a 6 pessoas**. O fork corrige bugs, deixa os bots jogando no ritmo
+das animações, adiciona o modo **Jogar contra CPU** e aproxima a mesa 3D do jogo físico: peças de
+madeira grossas, dados coloridos para cada jogador e cartas no estilo das impressas. Tudo traduzido
+para o português.
+
+Cada partida tem draft em serpente (ou distribuição automática), escolha secreta dos corredores e
+quatro corridas: duas no **Mild Mile** e duas no **Wild Wilds**. Dados, movimento, habilidades,
+pontuação e fases rodam no servidor, então todo mundo vê a mesma corrida.
+
+## Destaques
+
+- **Partida completa:** draft aberto em serpente, escolha secreta, quatro corridas fixas e pontuação
+  acumulada. O anfitrião pode ligar a distribuição automática e pular o draft.
+- **Jogar contra CPU com um clique:** escolha de 1 a 5 bots e a partida começa sozinha.
+- **Bots que pensam:** rolam os próprios dados, recrutam preferindo os corredores mais fortes e
+  resolvem todas as habilidades interativas pelo mesmo motor de regras, no ritmo das animações.
+- **36 corredores mágicos:** baseados no motor de regras `magsim`, cada um com a sua habilidade.
+- **Salas multijogador em tempo real:** WebSocket com reconexão, restauração de identidade e
+  proteção contra ações duplicadas.
+- **Regras no servidor:** o navegador não decide valores de dado nem pula fases.
+- **Mesa 3D:** tabuleiros Mild Mile e Wild Wilds, peças de madeira com espessura e dados com física.
+- **Câmera que segue a ação:** foca o corredor que se move ou ativa habilidade, mostra o movimento
+  casa a casa e anuncia habilidades, tropeços e chegadas. Dá para trocar para a visão geral a qualquer
+  momento.
+
+## Capturas de tela
+
+As imagens abaixo são do projeto original, em inglês, e ainda não mostram as mudanças deste fork.
 
 <p align="center">
-  <a href="https://magical-athlete.pages.dev/">
-    <img src="docs/assets/en-home.png" alt="Magical Athlete Online entry screen" width="100%">
-  </a>
+  <img src="docs/assets/en-board.png" alt="Mesa 3D do Wild Wilds" width="100%">
 </p>
 
-## About
-
-Magical Athlete Online is a browser implementation of the [CMYK board game of the same name](https://www.cmyk.games/products/magical-athlete) with **real-time multiplayer for 2–6 players**. Create a four-letter room code, invite your friends, and play through an open snake draft, secret racer selection, and four wildly unpredictable magical races. The host can also switch to auto-deal before the game starts and skip the draft entirely, or fill empty seats with bots that roll and pick skills on their own.
-
-Dice rolls, movement, athlete abilities, scoring, and phase progression all run on the server, so every player watches the same race.
-
-## Highlights
-
-- **Complete game flow**: open draft, secret selection, four fixed races, and cumulative scoring in one pass; the host can switch to auto-deal and skip the draft.
-- **Bots with a brain**: the host can seat up to six bots; they roll their own dice, draft, and resolve every interactive skill through the same rule engine.
-- **36 magical athletes**: built on the `magsim` rule engine, each with its own interactive ability.
-- **Real-time multiplayer rooms**: WebSocket state broadcast with reconnect, identity restore, and action de-duplication.
-- **Server-authoritative rules**: clients cannot decide dice values or skip phases; the rules live in exactly one place.
-- **Immersive race table**: Mild Mile and Wild Wilds board art, 3D racer pieces, and physics dice rendered together.
-- **Follow camera and action playback**: the camera focuses on the racer that moves or triggers an ability, replays movement tile by tile, and calls out abilities, trips, and finishes. Switch to the overview camera at any time.
-- **Interactive ability choices**: options and a countdown appear whenever a player has to decide; the related roll is shown first, then the choice.
-- **Cloud persistence**: production rooms are snapshotted in a Cloudflare Worker with Durable Objects.
-
-## Screenshots
-
-### The 3D race table
+<p align="center"><sub>O Wild Wilds na pré-visualização local: tabuleiro, peças e dados numa mesma cena 3D.</sub></p>
 
 <p align="center">
-  <img src="docs/assets/en-board.png" alt="Wild Wilds 3D race table preview" width="100%">
+  <img src="docs/assets/en-draft.png" alt="Tela do draft" width="100%">
 </p>
 
-<p align="center"><sub>Wild Wilds in the local board preview: printed board art, racer pieces, and physics dice rendered in one 3D scene.</sub></p>
+<p align="center"><sub>O draft: monte o time a partir dos corredores disponíveis, na ordem sorteada pelos dados.</sub></p>
 
-### Follow camera and ability close-ups
+## Como jogar
 
-<p align="center">
-  <img src="docs/assets/en-board-focus.png" alt="Ability close-up in the Wild Wilds board preview" width="100%">
-</p>
+### No Windows, com um comando
 
-<p align="center"><sub>An ability close-up in the local preview. During a real race the camera cuts between events to show movement, abilities, and the finish; the bottom-right control switches between the follow and overview cameras.</sub></p>
+Requisitos: [Node.js 20+](https://nodejs.org) e Python 3.12+. O script instala o resto.
 
-### Waiting room
+```powershell
+.\jogar.ps1
+```
 
-<p align="center">
-  <img src="docs/assets/en-wait.png" alt="Waiting room with a room code and open seats" width="100%">
-</p>
+O navegador abre em `http://localhost:8080`. O script também mostra o endereço para os amigos da mesma
+rede (por exemplo, `http://192.168.0.10:8080`). Na primeira vez, permita o acesso no Firewall do
+Windows. Depois de mudar o código, rode `.\jogar.ps1 -Rebuild`.
 
-<p align="center"><sub>Creating a room gives you a four-letter code and a share link. Once 2–6 players take a seat, the host starts the game; before that, the host can add bots and switch between manual draft and auto-deal.</sub></p>
+- **Contra a CPU:** na tela inicial, escolha de 1 a 5 bots e clique em **Jogar contra CPU**. Desmarque
+  a distribuição automática se quiser fazer o draft.
+- **Com amigos:** clique em **Criar sala**, passe o código de 4 letras e, se quiser, complete as vagas
+  com **Adicionar bot**.
+- **Amigos fora da sua rede:** use uma VPN como o Tailscale (todos entram na mesma rede) ou um túnel
+  HTTPS que aponte para a porta 8080. O servidor aceita conexões da própria página servida por ele.
 
-### Public draft
+### Uma partida, passo a passo
 
-<p align="center">
-  <img src="docs/assets/en-draft.png" alt="Public snake draft screen" width="100%">
-</p>
+1. Entre com um nome e crie uma sala (ou clique em **Jogar contra CPU**).
+2. Com 2 a 6 jogadores na sala, o anfitrião começa. Faltou gente? O anfitrião adiciona bots.
+3. Cada um rola dois dados para definir a ordem do draft. Depois, o time é montado em serpente.
+   Com a distribuição automática, cada jogador recebe 4 cartas ao acaso (8 na variante de dois
+   corredores).
+4. Em cada corrida, escolha em segredo o seu corredor e confirme. Depois, rola-se para ver quem começa.
+5. Na sua vez, clique em **Rolar** ou arraste o dado para dentro do tabuleiro e solte. Quando aparecer
+   uma escolha de habilidade, decida antes do fim da contagem.
+6. Depois das quatro corridas, vence quem tiver mais pontos.
 
-<p align="center"><sub>Build your team from the public athlete pool. The draft order comes from a dice roll and then snakes back and forth between rounds; the host can also enable auto-deal before the game and skip the draft.</sub></p>
-
-## Quick start
-
-### Play with friends
-
-1. Open [Play online](https://magical-athlete.pages.dev/), enter a player name, and create a room.
-2. Send the room code to your friends and wait for 2–6 players; the host starts the game. Missing a player? The host can add bots from the lobby and they will play every roll and skill choice automatically.
-3. Roll two dice to decide the draft order, then build your team from the public pool in snake order. If the host enables "Auto-deal" before the game starts, the draft is skipped and everyone gets 4 random cards (8 in the double-racer variant).
-4. Each race, secretly pick your racers and lock the lineup, then roll to decide who goes first.
-5. On your turn, click "Roll" or drag the dice on the table into the board and release. When ability options appear, pick one before the countdown ends.
-6. After each race's results, the host advances to the next race. After four races, players are ranked by total points.
-
-During a race, use "Follow / Overview" to switch cameras and "Racers & abilities" to expand this race's athlete cards. In landscape, tapping "Race feed" at the top docks the event list to the right and narrows the board into the left half; tap it again to collapse it.
-
-Two-player games field two racers per race; three-player games let the host choose the double-racer variant before the start.
+Durante a corrida, **Seguir / Visão geral** troca a câmera e **Corredores e poderes** mostra as cartas
+da corrida. Partidas com 2 jogadores usam dois corredores por pessoa; com 3, o anfitrião pode escolher
+essa variante antes de começar.
 
 ### Docker Compose
 
-Run this from the repository root:
+Na raiz do repositório:
 
 ```bash
 docker compose up --build
 ```
 
-Open [http://localhost:8080](http://localhost:8080) to create a room. Use a private/incognito window or a second device to join the same room and test the multiplayer flow locally.
+Abra [http://localhost:8080](http://localhost:8080). Para testar o multijogador sozinho, entre na mesma
+sala por uma janela anônima ou por outro aparelho.
 
-### Run from source
+### A partir do código-fonte
 
-You need Node.js 20+ and Python 3.12+, and [uv](https://docs.astral.sh/uv/) is recommended.
+Precisa de Node.js 20+ e Python 3.12+. Recomenda-se o [uv](https://docs.astral.sh/uv/).
 
 ```bash
-# Terminal 1: authoritative game server
+# Terminal 1: servidor do jogo
 cd apps/server
 uv sync --extra dev
 uv run uvicorn magical_athlete.main:app --reload
 
-# Terminal 2: web client
+# Terminal 2: site
 cd apps/web
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173/MagicalAthleteOL/](http://localhost:5173/MagicalAthleteOL/). Vite proxies `/api` and `/ws` to `localhost:8000`.
+Abra [http://localhost:5173/](http://localhost:5173/). O Vite encaminha `/api` e `/ws` para
+`localhost:8000`. Para ver só o tabuleiro, sem servidor, abra a
+[pré-visualização 3D](http://localhost:5173/race3d-preview.html): ela alterna entre os dois tabuleiros,
+a visão 3D e a de cima, e mostra movimentos e close-ups de demonstração.
 
-To look at the board only, start the frontend and open the [local 3D preview](http://localhost:5173/MagicalAthleteOL/race3d-preview.html). The preview can switch between both boards, 3D and top-down views, demo moves, and ability close-ups with no backend running. The board screenshots above come from this preview page using demo racer state.
+## O que mudou em relação ao original
 
-## Architecture
+**Bots e dados**
+- O servidor fazia os bots jogarem a cada 1,1 s, mas o navegador leva vários segundos para animar cada
+  jogada. Com 4 bots, a tela ficava cada vez mais atrasada e o cronômetro de 60 s do jogador corria
+  enquanto ele ainda assistia a jogadas antigas. Agora o servidor estima o tempo de animação e espera:
+  os bots jogam no ritmo da tela, e o seu cronômetro só começa quando a animação termina.
+- Se uma ação de bot falhasse, o bot parava de jogar sem aviso. Agora a falha é registrada e a ação é
+  tentada de novo.
+- No recrutamento e na escalação, os bots escolhiam ao acaso. Agora preferem corredores com mais pontos
+  médios nas simulações do `magsim`, sem deixar de variar.
+- Novo modo **Jogar contra CPU**.
+
+**Mesa 3D, dados e cartas**
+- Cada corredor virou uma peça grossa de madeira, recortada pelo contorno do próprio desenho, com a
+  lateral pintada na cor da borda, sem base e do tamanho de uma casa do tabuleiro, como no jogo físico.
+  O Huge Baby ocupa uma casa inteira e é bem mais grosso. As peças ficam levemente viradas para a
+  câmera, para a lateral aparecer.
+- O anel que destaca a peça da vez fica no chão, em volta dela, e não atravessa mais o personagem.
+- Cada jogador recebe por sorteio (o mesmo para todos na sala) um dos seis dados coloridos da caixa:
+  amarelo, laranja, lilás, branco, rosa e azul-claro. O dado na mesa tem a cor de quem rola e números
+  coloridos no lugar das bolinhas. A mesma cor aparece nos nomes, no placar e no anel da peça, que não
+  troca mais de cor no meio da jogada.
+- As cartas de draft e escolha usam a arte original de cada carta, com o poder numa caixa branca de
+  borda arco-íris, como nas cartas impressas.
+
+**Rede e instalação**
+- O servidor recusava amigos que entravam pelo IP da rede. Agora aceita a página servida por ele mesmo.
+- O `docker compose` não compilava: o Dockerfile usava `--mode local`, um nome que o Vite proíbe.
+  Foi trocado por `--mode selfhost`.
+- Havia um `vite.config.js` antigo que o Vite carregava no lugar do `vite.config.ts`. Ele foi removido.
+- O servidor pode servir o site pronto (`MAGICAL_ATHLETE_STATIC_DIR`), então tudo roda numa porta só,
+  e o script `jogar.ps1` faz a instalação e a compilação.
+
+**Idioma**
+- Tradução completa para **português (pt-BR)**, escolhida automaticamente em navegadores em português.
+  Os nomes dos corredores ficam em inglês, como nas cartas.
+
+## Arquitetura
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│  apps/web · React + TypeScript                              │
-│  room and athlete UI · React Three Fiber · Rapier · PixiJS  │
+│  apps/web · React + TypeScript                               │
+│  telas de sala e cartas · React Three Fiber · Rapier · PixiJS│
 └───────────────────────────┬──────────────────────────────────┘
                             │ JSON / WebSocket
 ┌───────────────────────────▼──────────────────────────────────┐
-│  apps/server · FastAPI / Cloudflare Worker                  │
-│  RoomManager · connections, reconnects, broadcast, rooms     │
+│  apps/server · FastAPI / Cloudflare Worker                   │
+│  RoomManager · conexões, reconexão, transmissão, salas, bots │
 ├──────────────────────────────────────────────────────────────┤
-│  GameEngine · pure state-transition port                    │
-│  MagsimGameEngine · 36 athletes and the official rules      │
+│  GameEngine · transições de estado puras                     │
+│  MagsimGameEngine · 36 corredores e as regras do jogo        │
 └───────────────────────────┬──────────────────────────────────┘
-                            │ production snapshots
+                            │ snapshots em produção
 ┌───────────────────────────▼──────────────────────────────────┐
-│  Cloudflare Durable Objects · serial actions, persisted rooms│
+│  Cloudflare Durable Objects · ações em série, salas salvas   │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-| Module | Responsibility |
+| Pasta | Função |
 | --- | --- |
-| [`apps/web`](apps/web) | Room, draft, selection, race, and results UI; 3D dice and race rendering |
-| [`apps/server`](apps/server) | Accepts player intents, advances authoritative state serially, and broadcasts events |
-| [`apps/server/src/magsim`](apps/server/src/magsim) | Vendored rule engine and the 36 athlete abilities |
-| [`docs`](docs) | Frozen rules, protocol, architecture plan, and original gameplay reference |
-| [`infra/Caddyfile`](infra/Caddyfile) | Same-origin reverse proxy for the local container setup |
+| [`apps/web`](apps/web) | Telas de sala, draft, escolha, corrida e resultado; dados e corrida em 3D |
+| [`apps/server`](apps/server) | Recebe as ações dos jogadores, avança o estado em série e transmite os eventos |
+| [`apps/server/src/magsim`](apps/server/src/magsim) | Motor de regras incluído e as habilidades dos 36 corredores |
+| [`docs`](docs) | Regras, protocolo, plano da mesa 3D e referência do jogo original (em chinês) |
+| [`infra/Caddyfile`](infra/Caddyfile) | Proxy reverso de mesma origem para rodar em contêiner |
 
-## Rules implementation
+### Regras
 
-Races use an open snake draft and four rounds of secret selection (the host can switch to auto-deal), with a fixed schedule of `Standard, Standard, WildWilds, WildWilds`. Two-player games use the double-racer rules; in three-player games the host can choose the standard or double-racer variant.
+As partidas usam draft aberto em serpente e quatro rodadas de escolha secreta (ou distribuição
+automática), com os tabuleiros fixos `Standard, Standard, WildWilds, WildWilds`. Com 2 jogadores,
+valem as regras de dois corredores; com 3, o anfitrião escolhe entre a regra normal e a de dois
+corredores.
 
-The server resolves start-of-turn abilities automatically and then advances to either an ability choice or `WAITING_FOR_ROLL`. Only the active player can roll; the main move, reaction abilities, track-tile effects, and end of turn are all resolved in order by the state machine. A race ends immediately once the second racer crosses the finish line.
+O servidor resolve sozinho as habilidades de início de turno e depois espera uma escolha de habilidade
+ou o dado (`WAITING_FOR_ROLL`). Só o jogador da vez pode rolar. Movimento principal, reações, efeitos
+das casas e fim do turno são resolvidos em ordem pela máquina de estados. A corrida termina assim que o
+segundo corredor cruza a chegada.
 
-## Documentation
+## Testes
 
-These documents are written in Chinese.
-
-| Document | Contents |
-| --- | --- |
-| [Rule constants](docs/rules.md) | The physical rules and match constraints the implementation must follow |
-| [Protocol](docs/protocol.md) | WebSocket connections, message formats, and protocol versioning |
-| [3D race table plan](docs/3d-race-plan.md) | Target architecture, implementation phases, and acceptance criteria |
-| [How to play (PDF)](docs/How_to_play_Magical_Athlete_compressed.pdf) | The original gameplay reference |
-
-## Development and testing
-
-```bash
-# Run the server and frontend test suites
-make test
-
-# Build the production frontend (replace with the real backend HTTPS origin)
-VITE_API_ORIGIN=https://<worker>.<subdomain>.workers.dev make build
+```powershell
+cd apps\server; uv run pytest                      # 170 testes
+uv run python scripts\stress_bots.py --games 20    # partidas completas só com bots, 2 a 6 jogadores
+cd ..\web; npm test                                # 130 testes
 ```
 
-You can also run `cd apps/server && uv run pytest` and `cd apps/web && npm test` separately.
+Também dá para rodar `make test` na raiz, onde houver `make`.
 
-## Deployment
+## Publicação
 
-After a push to `main`, [GitHub Actions](.github/workflows/deploy.yml) runs the Python tests, the frontend tests, and the production build, then publishes GitHub Pages. The Cloudflare Worker is deployed separately with the Pywrangler flow below. The live site is [xeonliu.github.io/MagicalAthleteOL](https://xeonliu.github.io/MagicalAthleteOL/).
+O projeto original publica o site no GitHub Pages ([deploy.yml](.github/workflows/deploy.yml)) e o
+servidor num Cloudflare Worker com Durable Objects ([wrangler.toml](wrangler.toml)). Neste fork isso
+ainda não está configurado. Deixe o GitHub Actions desligado até configurar, senão o deploy falha a
+cada envio para a `main`. Os passos completos estão no [README em inglês](README.en.md#deployment).
 
-<details>
-<summary><b>Cloudflare and GitHub Pages configuration</b></summary>
+## Créditos
 
-Before the first deployment, create a Cloudflare API Token scoped to this repository only. The minimum permissions are Workers Scripts: Edit and Workers Durable Objects: Edit on the account; if the account UI already includes Durable Objects under Workers Scripts, no broader permission is needed. The account must also have Python Workers, Durable Objects, WebSocket hibernation, and alarms enabled.
-
-The GitHub repository needs:
-
-- Actions variable: `CLOUDFLARE_API_ORIGIN=https://<worker>.<subdomain>.workers.dev`
-- Settings > Pages > Source: `GitHub Actions`
-
-The current workflow only tests and publishes Pages; it does not deploy the Worker. The Cloudflare credentials are for the manual release flow below, and this Pages workflow needs no Cloudflare secrets.
-
-Share links look like `https://xeonliu.github.io/MagicalAthleteOL/#/room/ABCD`.
-
-</details>
-
-<details>
-<summary><b>Local debugging and releasing the Cloudflare Worker</b></summary>
-
-Pywrangler currently needs `uv >= 0.8.10`, Python 3.13, and Node 20/22 LTS. Do not use Node 26: Pyodide 3.13.2 passes `--experimental-wasm-stack-switching`, which Node 26 removed.
-
-```bash
-brew install node@22
-export PATH="$(brew --prefix node@22)/bin:$PATH"
-
-uv sync
-uv run pywrangler dev
-curl http://localhost:8787/api/health
-```
-
-To release from your machine the first time, log in to Cloudflare in the browser:
-
-```bash
-uv run pywrangler login
-uv run pywrangler deploy --dry-run
-uv run pywrangler deploy
-```
-
-You can also set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` and deploy with an API Token scoped to this repository. The first real deploy creates the `v1` migration for `RoomDurableObject`.
-
-The production frontend build uses the same Worker origin:
-
-```bash
-cd apps/web
-VITE_API_ORIGIN=https://<worker>.<subdomain>.workers.dev npm run build
-```
-
-To roll back the Worker, pick the previous version under Workers & Pages > Deployments in the Cloudflare dashboard; for Pages, re-run an earlier successful commit in GitHub Actions. Do not delete or roll back a migration tag that `wrangler.toml` has already applied. Snapshot format upgrades must add compatible reads or an explicit migration first; never overwrite `schemaVersion` directly.
-
-</details>
-
-## Code provenance
-
-Third-party code in this repository is used under its own license. The [server-side rules](apps/server/src/magsim) are modified from [`pschonev/magsim`](https://github.com/pschonev/magsim) (license: [`magsim-LICENSE`](apps/server/THIRD_PARTY_LICENSES/magsim-LICENSE)).
-
-The Magical Athlete name, rules, and artwork belong to their respective rights holders.
+- **Implementação original:** [xeonliu/MagicalAthelete](https://github.com/xeonliu/MagicalAthelete).
+- **Motor de regras:** modificado de [`pschonev/magsim`](https://github.com/pschonev/magsim), de Philipp
+  Schoneville, sob licença MIT ([`magsim-LICENSE`](apps/server/THIRD_PARTY_LICENSES/magsim-LICENSE)).
+- **Jogo, nome, regras e artes:** *Magical Athlete*, da [CMYK](https://www.cmyk.games/products/magical-athlete).

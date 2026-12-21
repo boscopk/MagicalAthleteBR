@@ -7,7 +7,8 @@
   <a href="docs/rules.md"><b>玩法规则</b></a> |
   <a href="docs/protocol.md"><b>通信协议</b></a> |
   <a href="#架构"><b>项目架构</b></a> |
-  <a href="README.md"><b>English</b></a>
+  <a href="README.md"><b>Português</b></a> |
+  <a href="README.en.md"><b>English</b></a>
 </p>
 
 <p align="center">
