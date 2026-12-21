@@ -53,19 +53,23 @@ pontuação e fases rodam no servidor, então todo mundo vê a mesma corrida.
 
 ## Capturas de tela
 
-As imagens abaixo são do projeto original, em inglês, e ainda não mostram as mudanças deste fork.
-
 <p align="center">
-  <img src="docs/assets/en-board.png" alt="Mesa 3D do Wild Wilds" width="100%">
+  <img src="docs/assets/pt-board.png" alt="Corrida no Wild Wilds com peças de madeira e dado amarelo" width="100%">
 </p>
 
-<p align="center"><sub>O Wild Wilds na pré-visualização local: tabuleiro, peças e dados numa mesma cena 3D.</sub></p>
+<p align="center"><sub>Corrida no Wild Wilds: peças de madeira com a lateral na cor da borda, o Huge Baby do tamanho de uma casa, o dado na cor de quem rola e os anéis na cor de cada jogador.</sub></p>
 
 <p align="center">
-  <img src="docs/assets/en-draft.png" alt="Tela do draft" width="100%">
+  <img src="docs/assets/pt-board-close.png" alt="Close no Mild Mile com dado laranja de números roxos" width="100%">
 </p>
 
-<p align="center"><sub>O draft: monte o time a partir dos corredores disponíveis, na ordem sorteada pelos dados.</sub></p>
+<p align="center"><sub>Close no Mild Mile: o dado laranja tem números roxos, como os dados da caixa, e o anel fica no chão, em volta da peça.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/pt-draft.png" alt="Draft com as cartas no estilo das cartas impressas" width="100%">
+</p>
+
+<p align="center"><sub>O draft: as cartas usam a arte original, com o poder em português na caixa de borda arco-íris, e cada jogador já aparece com a cor do seu dado.</sub></p>
 
 ## Como jogar
 
