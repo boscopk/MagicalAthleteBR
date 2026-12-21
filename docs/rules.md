@@ -104,8 +104,8 @@ This document locks the rules and product requirements for this implementation o
 | 比赛 / Race | 地图 / Track |
 | --- | --- |
 | 第1场 / Race 1 | Standard |
-| 第2场 / Race 2 | Standard |
-| 第3场 / Race 3 | WildWilds |
+| 第2场 / Race 2 | WildWilds |
+| 第3场 / Race 3 | Standard |
 | 第4场 / Race 4 | WildWilds |
 
 - 中文：`Standard` 对应规则书中的 Mild Mile 基础赛道。
@@ -114,8 +114,8 @@ This document locks the rules and product requirements for this implementation o
 - 中文：`WildWilds` 对应规则书中的 Wild Wilds 赛道，包含箭头、绊倒格和星星格。
 - English: `WildWilds` corresponds to the rulebook’s Wild Wilds side, with arrows, trip spaces, and star spaces.
 
-- 中文：规则书默认写法为每条赛道比赛两次，并允许开局前改变赛程；本项目按已确认的 Standard, Standard, WildWilds, WildWilds 固化。
-- English: The rulebook races twice on each track and allows changing the schedule before the game; this project locks Standard, Standard, WildWilds, WildWilds.
+- 中文：规则书默认写法为每条赛道比赛两次，并允许开局前改变赛程；本项目按 Standard, WildWilds, Standard, WildWilds 交替固化，每场比赛之间翻转赛道板。
+- English: The rulebook races twice on each track and allows changing the schedule before the game; this project alternates Standard, WildWilds, Standard, WildWilds, flipping the board between races.
 
 ## 四场比赛积分 / Four-Race Scoring
 

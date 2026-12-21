@@ -9,7 +9,7 @@ from .athletes import ATHLETE_BY_ID, ATHLETE_CATALOG, AthleteCard
 
 
 RACE_REWARDS = ((3, 1), (4, 2), (4, 2), (5, 3))
-TRACK_SCHEDULE = ("Standard", "Standard", "WildWilds", "WildWilds")
+TRACK_SCHEDULE = ("Standard", "WildWilds", "Standard", "WildWilds")
 
 
 class GameRuleError(Exception):

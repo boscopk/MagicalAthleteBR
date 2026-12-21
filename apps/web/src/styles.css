@@ -579,3 +579,32 @@ input:focus { border-color: #287fc2; box-shadow: 0 0 0 3px rgba(40,127,194,.18);
   .selection-card-wrap .physical-card .selection-skill { font-size: .7rem; }
   .selection-card-wrap .physical-card .selection-summary { font-size: .68rem; }
 }
+
+/* Animated tabletop backdrop: a slow cartoon sunburst in the racers' colours with
+   twinkling sparkles, drawn behind the transparent 3D canvas. */
+.race-table-3d { isolation: isolate; background: #ffe7a3; }
+.race-table-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #fff6d6 0%, #ffe7a3 45%, #f6c66b 100%); }
+.backdrop-rays { position: absolute; left: 50%; top: 45%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(from 0deg,
+    rgba(242, 139, 191, .34) 0deg 7.5deg, rgba(255, 255, 255, 0) 7.5deg 15deg,
+    rgba(143, 208, 239, .34) 15deg 22.5deg, rgba(255, 255, 255, 0) 22.5deg 30deg,
+    rgba(180, 155, 226, .30) 30deg 37.5deg, rgba(255, 255, 255, 0) 37.5deg 45deg,
+    rgba(89, 179, 106, .26) 45deg 52.5deg, rgba(255, 255, 255, 0) 52.5deg 60deg);
+  animation: backdrop-spin 140s linear infinite; }
+.backdrop-sparkles, .backdrop-sparkles::after { position: absolute; inset: -40px; content: "";
+  background-image:
+    radial-gradient(circle, #fff 0 2px, transparent 3px),
+    radial-gradient(circle, #fffbe8 0 1.5px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, .9) 0 2.5px, transparent 3.5px);
+  background-size: 190px 170px, 130px 150px, 260px 230px;
+  background-position: 10px 20px, 70px 90px, 140px 30px;
+  animation: backdrop-drift 38s linear infinite, backdrop-twinkle 3.2s ease-in-out infinite alternate; }
+.backdrop-sparkles::after { inset: 0; background-size: 230px 210px, 170px 120px, 310px 270px;
+  background-position: 120px 60px, 30px 140px, 200px 180px; animation-duration: 52s, 4.4s; animation-delay: 0s, -1.6s; }
+@keyframes backdrop-spin { to { transform: rotate(360deg); } }
+@keyframes backdrop-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-190px, -170px, 0); } }
+@keyframes backdrop-twinkle { from { opacity: .35; } to { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-rays, .backdrop-sparkles, .backdrop-sparkles::after { animation: none; }
+}

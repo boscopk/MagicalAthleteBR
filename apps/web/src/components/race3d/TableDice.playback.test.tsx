@@ -7,7 +7,7 @@ const physics = vi.hoisted(() => ({
   frames: new Map<(state: unknown, delta: number) => void, number>(),
   body: {
     translation: () => ({ x: 0, y: 1, z: 2 }), rotation: () => ({ x: 0, y: 0, z: 0, w: 1 }),
-    linvel: () => ({ x: 0, y: 0, z: 0 }), setTranslation: vi.fn(), setNextKinematicTranslation: vi.fn(),
+    linvel: () => ({ x: 0, y: 0, z: 0 }), angvel: () => ({ x: 0, y: 0, z: 0 }), setTranslation: vi.fn(), setNextKinematicTranslation: vi.fn(),
     setRotation: vi.fn(), setLinvel: vi.fn(), setAngvel: vi.fn(), setAngularDamping: vi.fn(), setGravityScale: vi.fn(),
   },
 }));

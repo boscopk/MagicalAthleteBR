@@ -48,7 +48,7 @@ type ViewState = {
 const RaceTableScene = lazy(() => import("./components/race3d/RaceTableScene").then((module) => ({ default: module.RaceTableScene })));
 const use3DRaceTable = new URLSearchParams(window.location.search).get("race3d") !== "false";
 
-const tracks = ["Mild Mile", "Mild Mile", "Wild Wilds", "Wild Wilds"];
+const tracks = ["Mild Mile", "Wild Wilds", "Mild Mile", "Wild Wilds"];
 const cardAccents: Record<string, string> = {
   alchemist: "#f6d51f", baba_yaga: "#68aeda", banana: "#d965ab", blimp: "#68aeda",
   centaur: "#b88ac8", cheerleader: "#68aeda", coach: "#b88ac8", copycat: "#ef432d",
@@ -60,6 +60,13 @@ const cardAccents: Record<string, string> = {
   rocket_scientist: "#d965ab", scoocher: "#d965ab", sisyphus: "#e8e4dc", skipper: "#b88ac8",
   stickler: "#68aeda", suckerfish: "#68aeda", third_wheel: "#319a55", twin: "#68aeda",
 };
+
+/** A move, warp or trip caused by a racer's power or a board space, not the dice. */
+function isPowerEffect(event: GameEvent): boolean {
+  if (event.type === "ABILITY_TRIGGERED") return true;
+  if (!["RACER_MOVED", "RACER_WARPED", "RACER_TRIPPED"].includes(event.type)) return false;
+  return Boolean(event.source) && event.source !== "System";
+}
 
 function RacerCard({ athlete, status }: { athlete: AthleteCard; status?: ReactNode }) {
   const { t } = useTranslation();
@@ -729,8 +736,11 @@ export default function App() {
         if (use3DRaceTable) await pause(650);
         if (cancelled()) return;
       }
+      // Powers get longer on screen than plain dice moves, so everyone can read
+      // what happened before the next effect in the chain starts.
+      const fromPower = isPowerEffect(event);
       if (currentMoment) {
-        await pause(event.type === "ABILITY_TRIGGERED" ? 2000 : 1000);
+        await pause(event.type === "ABILITY_TRIGGERED" ? 2800 : fromPower ? 1600 : 1000);
         if (cancelled()) return;
       }
       if (["RACER_MOVED", "RACER_WARPED"].includes(event.type) && event.athleteId && typeof event.to === "number") {
@@ -782,7 +792,7 @@ export default function App() {
         playTripSound();
         await pause(900);
       }
-      if (currentMoment) await pause(700);
+      if (currentMoment) await pause(fromPower ? 1000 : 700);
     }
     if (cancelled()) return;
     if (use3DRaceTable) await pause(650);
@@ -796,7 +806,7 @@ export default function App() {
   useEffect(() => {
     if (!rollAnimation) return;
     const key = `${rollAnimation.revision}-${rollAnimation.index}`;
-    const timer = window.setTimeout(() => finishDiceAnimation(key), use3DRaceTable ? 7000 : 1800);
+    const timer = window.setTimeout(() => finishDiceAnimation(key), use3DRaceTable ? 10000 : 1800);
     return () => window.clearTimeout(timer);
   }, [rollAnimation]);
 

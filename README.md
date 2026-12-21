@@ -3,6 +3,7 @@
 <h3 align="center">A corrida mágica e caótica, para jogar no navegador com os amigos ou contra a CPU</h3>
 
 <p align="center">
+  <a href="https://boscopk.github.io/MagicalAthleteBR/"><b>▶ Jogar online</b></a> |
   <a href="#como-jogar"><b>Como jogar</b></a> |
   <a href="#o-que-mudou-em-relação-ao-original"><b>O que mudou</b></a> |
   <a href="#arquitetura"><b>Arquitetura</b></a> |
@@ -72,6 +73,12 @@ pontuação e fases rodam no servidor, então todo mundo vê a mesma corrida.
 <p align="center"><sub>O draft: as cartas usam a arte original, com o poder em português na caixa de borda arco-íris, e cada jogador já aparece com a cor do seu dado.</sub></p>
 
 ## Como jogar
+
+### Online, sem instalar nada
+
+Abra **[boscopk.github.io/MagicalAthleteBR](https://boscopk.github.io/MagicalAthleteBR/)**, digite seu
+nome e crie uma sala, ou clique em **Jogar contra CPU**. Para jogar com amigos, mande o link da sala
+(termina em `#/room/ABCD`) ou só o código de 4 letras.
 
 ### No Windows, com um comando
 

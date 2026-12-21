@@ -133,3 +133,26 @@ describe("tokenPlaneSize", () => {
     expect(hugeBaby.height).toBeCloseTo(172 / 239 * RACER_PIECE_DIMENSIONS.portraitHeight * 0.5);
   });
 });
+
+describe("finish space order", () => {
+  const racer = (playerIndex: number, finishPosition: number | null) => ({
+    playerId: `p${playerIndex}`, playerIndex, athleteId: `a${playerIndex}`, position: 30,
+    finished: finishPosition !== null, finishPosition, eliminated: false, tripped: false,
+  });
+  // Along the finish badge the track runs toward -z, so "further ahead" means smaller z.
+  const ahead = (placement: { world: { z: number } }) => -placement.world.z;
+
+  it("keeps the winner in front when a lower seat finishes second", () => {
+    const placements = assignRacerPlacements([racer(0, 2), racer(1, 1)]);
+    const winner = placements.find((p) => p.finishPosition === 1)!;
+    const runnerUp = placements.find((p) => p.finishPosition === 2)!;
+    expect(ahead(winner)).toBeGreaterThan(ahead(runnerUp));
+  });
+
+  it("orders three finishers by place", () => {
+    const placements = assignRacerPlacements([racer(0, 3), racer(1, 1), racer(2, 2)]);
+    const byPlace = [1, 2, 3].map((place) => ahead(placements.find((p) => p.finishPosition === place)!));
+    expect(byPlace[0]).toBeGreaterThan(byPlace[1]);
+    expect(byPlace[1]).toBeGreaterThan(byPlace[2]);
+  });
+});

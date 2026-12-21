@@ -85,3 +85,21 @@ def test_landing_is_visible_before_duel_choice_and_is_not_replayed():
     landings = [e for e in second_roll.state.race_log if e['type'] == 'RACER_MOVED'
                 and e['athleteId'] == 'coach' and e['from'] == 0 and e['to'] == 3]
     assert len(landings) == 1
+
+
+@pytest.mark.parametrize("current_racer", [0, 1])
+def test_no_duel_when_huge_baby_lands_on_duelist(current_racer: int) -> None:
+    # Huge Baby pushes everyone off its space, so the duelist never shares it.
+    scenario = GameScenario(
+        [
+            RacerConfig(0, "HugeBaby", start_pos=0),
+            RacerConfig(1, "Duelist", start_pos=3),
+        ],
+        dice_rolls=[6, 1],
+        defer_setup=True,
+    )
+    scenario.engine.state.current_racer_idx = current_racer
+
+    handle_move_cmd(scenario.engine, _move(racer_idx=0, distance=3))
+
+    assert scenario.engine.roll_broker.pending is None

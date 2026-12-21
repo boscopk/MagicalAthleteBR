@@ -70,10 +70,12 @@ def estimate_playback_seconds(events: tuple[dict[str, Any], ...] | list[dict[str
     seen_rolls: set[str] = set()
     animated = False
     # Every move, warp, trip and ability gets a camera cut (0.65s), a callout
-    # (1.0s, or 2.0s for abilities) and a short hold afterwards (0.7s).
-    callout = 0.65 + 1.0 + 0.7
+    # (1.0s for dice moves, 1.6s for power effects, 2.8s for abilities) and a
+    # short hold afterwards (0.7s, or 1.0s after a power effect).
     for index, event in enumerate(events):
         kind = event.get("type")
+        source = event.get("source")
+        callout = 0.65 + 1.6 + 1.0 if source and source != "System" else 0.65 + 1.0 + 0.7
         if kind in {"DIE_ROLLED", "ABILITY_DICE_ROLLED", "DICE_ROLLED"}:
             if event.get("noDice"):
                 continue
@@ -81,7 +83,7 @@ def estimate_playback_seconds(events: tuple[dict[str, Any], ...] | list[dict[str
             if key in seen_rolls:
                 continue
             seen_rolls.add(key)
-            seconds += 2.4  # camera settle + hand placement + throw + settle + reveal
+            seconds += 4.0  # camera settle + hand placement + throw rolling to rest + reveal
             animated = True
         elif kind == "RACER_MOVED":
             tiles = abs(int(event.get("to") or 0) - int(event.get("from") or 0))
@@ -92,7 +94,7 @@ def estimate_playback_seconds(events: tuple[dict[str, Any], ...] | list[dict[str
             animated = True
         elif kind == "ABILITY_TRIGGERED":
             if not _is_redundant_ability(event, events):
-                seconds += 0.65 + 2.0 + 0.7
+                seconds += 0.65 + 2.8 + 1.0
                 animated = True
         elif kind == "RACER_TRIPPED":
             seconds += callout + 0.9

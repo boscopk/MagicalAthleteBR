@@ -42,7 +42,10 @@ def test_playback_estimate_counts_dice_moves_and_abilities():
     ]
     seconds = estimate_playback_seconds(events)
     # dice + move callout with 4 tiles + ability callout + closing camera hold
-    assert seconds == pytest.approx(2.4 + 2.35 + 4 * 0.34 + 3.35 + 0.65)
+    assert seconds == pytest.approx(4.0 + 2.35 + 4 * 0.34 + 4.45 + 0.65)
+    # A move caused by a power holds longer than a plain dice move.
+    power_move = {"type": "RACER_MOVED", "from": 0, "to": 1, "source": "CoachBoost"}
+    assert estimate_playback_seconds([power_move]) == pytest.approx(3.25 + 0.34 + 0.65)
     # An ability notice already shown as its own move is not replayed twice.
     move = {"type": "RACER_MOVED", "from": 2, "to": 3, "source": "ScoochStep",
             "sourcePlayerId": "p", "sourceAthleteId": "scoocher", "playerId": "p", "athleteId": "scoocher"}

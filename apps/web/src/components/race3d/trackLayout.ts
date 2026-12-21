@@ -217,6 +217,24 @@ export function slotWorldPosition(pose: TrackPose, slotIndex: number, slotCount 
   };
 }
 
+/**
+ * On the finish space the order matters: the winner stands furthest along the
+ * track, the runner-up just behind, and so on. Racers that have not finished
+ * (standing on the last space) queue up behind the finishers.
+ */
+function finishLineSlots(racers: readonly RacerPlacementInput[], slotCount: number): Map<RacerPlacementInput, number> {
+  const slots = new Map<RacerPlacementInput, number>();
+  if (racers.length === 0) return slots;
+  const count = clampSlotCount(slotCount);
+  const frontFirst = Array.from({ length: count }, (_, index) => index)
+    .sort((a, b) => slotCoordinate(b, count).along - slotCoordinate(a, count).along || a - b);
+  const ranked = [...racers].sort((a, b) =>
+    Number(b.finished) - Number(a.finished)
+    || (a.finishPosition ?? Infinity) - (b.finishPosition ?? Infinity));
+  ranked.forEach((racer, rank) => slots.set(racer, frontFirst[rank] ?? rank));
+  return slots;
+}
+
 export function assignRacerPlacements(racers: readonly RacerPlacementInput[], finishLine = TRACK_LENGTH): RacerPlacement[] {
   const sorted = [...racers].sort((a, b) => a.playerIndex - b.playerIndex || a.athleteId.localeCompare(b.athleteId));
   const candidates = sorted.map((racer) => {
@@ -227,10 +245,18 @@ export function assignRacerPlacements(racers: readonly RacerPlacementInput[], fi
   const slotCounts = new Map<string, number>();
   for (const { bucket } of candidates) slotCounts.set(bucket, (slotCounts.get(bucket) ?? 0) + 1);
   const occupied = new Map<string, number>();
+  const finishBucket = `track:${TRACK_LENGTH}`;
+  const finishSlots = finishLineSlots(
+    candidates.filter(({ bucket }) => bucket === finishBucket).map(({ racer }) => racer),
+    slotCounts.get(finishBucket) ?? 0,
+  );
 
   return candidates.map(({ racer, pose, bucket }) => {
-    const slotIndex = occupied.get(bucket) ?? 0;
-    occupied.set(bucket, slotIndex + 1);
+    let slotIndex = finishSlots.get(racer);
+    if (slotIndex === undefined) {
+      slotIndex = occupied.get(bucket) ?? 0;
+      occupied.set(bucket, slotIndex + 1);
+    }
     const slotCount = slotCounts.get(bucket) ?? 1;
     return {
       ...racer,

@@ -334,13 +334,14 @@ function TableAndBounds() {
   return <RigidBody type="fixed" colliders={false}>
     <mesh receiveShadow position={[0, -0.12, 0]}>
       <boxGeometry args={[25.2, 0.2, 8.1]} />
-      <meshStandardMaterial map={texture} color={festivalArtEnabled ? "#f1ead7" : "#b5ac99"} roughness={1} />
+      <meshStandardMaterial map={texture} color={festivalArtEnabled ? "#f1ead7" : "#c98d52"} roughness={1} />
     </mesh>
     <CuboidCollider args={[12.6, 0.1, 4.05]} position={[0, -0.12, 0]} />
-    <CuboidCollider args={[12.6, 0.8, 0.1]} position={[0, 0.4, -4.05]} />
-    <CuboidCollider args={[12.6, 0.8, 0.1]} position={[0, 0.4, 4.05]} />
-    <CuboidCollider args={[0.1, 0.8, 4.05]} position={[-12.6, 0.4, 0]} />
-    <CuboidCollider args={[0.1, 0.8, 4.05]} position={[12.6, 0.4, 0]} />
+    {/* Invisible rails, tall enough that a hard throw bounces back instead of flying off. */}
+    <CuboidCollider args={[12.6, 3, 0.1]} position={[0, 2.6, -4.05]} />
+    <CuboidCollider args={[12.6, 3, 0.1]} position={[0, 2.6, 4.05]} />
+    <CuboidCollider args={[0.1, 3, 4.05]} position={[-12.6, 2.6, 0]} />
+    <CuboidCollider args={[0.1, 3, 4.05]} position={[12.6, 2.6, 0]} />
   </RigidBody>;
 }
 
@@ -351,7 +352,6 @@ function Scene({ turnKey, moment, taunts = [], onPropImpact, players, finishLine
 }) {
   return <>
     <FollowCameraRig players={players} finishLine={finishLine} focus={focus} activePlayerId={activePlayerId} overview={overview} reducedMotion={reducedMotion} />
-    {!festivalArtEnabled && <color attach="background" args={["#b5ac99"]} />}
     <hemisphereLight intensity={1.25} color="#fff9e9" groundColor="#4b4945" />
     <directionalLight castShadow position={[-7, 14, 8]} intensity={1.75} shadow-mapSize={[2048, 2048]}
       shadow-bias={-0.00015} shadow-normalBias={0.025} shadow-radius={4}
@@ -407,9 +407,10 @@ export function RaceTableScene(props: RaceTableSceneProps) {
         : props.dice.playbackBusy ? t("race3d.playingAction")
           : props.dice.enabled ? t("race3d.dragToThrow") : t("race3d.waitingFor", { name: props.dice.activePlayerName });
   return <section className={`race-table-3d ${props.dice.enabled ? "dice-enabled" : ""}`} aria-label={t("race3d.table")}>
+    {!festivalArtEnabled && <div className="race-table-backdrop" aria-hidden="true"><span className="backdrop-rays" /><span className="backdrop-sparkles" /></div>}
     <div className="race-table-viewport">
     <Canvas shadows dpr={festivalArtEnabled ? racePixelRatio(window.devicePixelRatio || 1) : [1, 1.75]} camera={{ position: [0, 19, 9], fov: 30, near: 0.1, far: 300 }}
-      gl={{ antialias: true, alpha: festivalArtEnabled, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.shadowMap.type = PCFSoftShadowMap; }}>
       <Scene {...props} overview={overview} reducedMotion={reducedMotion} onDiceStateChange={setDiceState} registerDiceLauncher={registerDiceLauncher} />
     </Canvas>

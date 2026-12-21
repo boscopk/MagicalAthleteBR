@@ -30,6 +30,16 @@ if TYPE_CHECKING:
     from magsim.engine.game_engine import GameEngine
 
 
+def _pushed_by_huge_baby(engine: GameEngine, owner: ActiveRacerState) -> bool:
+    """True when another racer's Huge Baby shares the owner's space and will push it back."""
+    if owner.position == 0:
+        return False
+    for other in engine.get_racers_at_position(owner.position, except_racer_idx=owner.idx):
+        if any(ability.name == "HugeBabyPush" for ability in other.active_abilities):
+            return True
+    return False
+
+
 @dataclass
 class DuelistAbility(
     Ability,
@@ -100,6 +110,11 @@ class DuelistAbility(
                 not event_racer.active or event_racer.position != owner.position
             ):
                 return "skip_trigger"
+
+        if _pushed_by_huge_baby(engine, owner):
+            # Huge Baby's push is queued but happens first: the duelist never
+            # actually shares the space, so there is nobody to duel.
+            return "skip_trigger"
 
         targets = engine.get_racers_at_position(
             owner.position,

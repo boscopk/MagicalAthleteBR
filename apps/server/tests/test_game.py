@@ -253,7 +253,7 @@ def test_race_uses_schedule_rewards_and_accumulates_score() -> None:
         phase=GamePhase.CHARACTER_SELECTION,
         teams=teams,
         first_turn_player_id="p0",
-        race_number=2,
+        race_number=1,
     )
     for player in players:
         state = engine.select_racers(state, player.id, (teams[player.id][0].id,)).state

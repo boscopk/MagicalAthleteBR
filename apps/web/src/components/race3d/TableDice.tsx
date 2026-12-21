@@ -1,12 +1,13 @@
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { RigidBody, useBeforePhysicsStep, useRapier, type RapierRigidBody } from "@react-three/rapier";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, MathUtils, Matrix4, Plane, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3 } from "three";
+import { CanvasTexture, type Group, MathUtils, Matrix4, Plane, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { createDiceLifecycle, syncDiceLifecycle, takeDiceResetValue } from "../../diceLifecycle";
 import { DICE_FACE_NORMALS, targetQuaternion, throwVector } from "../../diceOrientation";
 import { PLAYER_COLORS, type PlayerColor } from "../../playerPalette";
 import { BOARD_SIZE } from "./trackLayout";
+import { DIE_PHYSICS, forecastRestRotation, isAtRest, nearestRestingRotation, numeralLayout } from "./diceForecast";
 import { actionId } from "../../gameClient";
 import { playDiceImpactSound } from "../../gameAudio";
 
@@ -80,6 +81,8 @@ export function numeralRotation(value: number): Quaternion {
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, normal));
 }
 
+const numeralUp = (value: number) => new Vector3(0, 1, 0).applyQuaternion(numeralRotation(value));
+
 function Numeral({ value, ink }: { value: number; ink: string }) {
   const texture = useMemo(() => numeralTexture(value, ink), [value, ink]);
   const rotation = useMemo(() => numeralRotation(value), [value]);
@@ -125,7 +128,13 @@ export function TableDice(props: TableDiceProps) {
   const state = useRef<DiceThrowState>("ready");
   const drag = useRef({ pointerId: -1, start: new Vector3(), current: new Vector3() });
   const rollingSince = useRef(0);
-  const impactPlayed = useRef(false);
+  const lastImpact = useRef(0);
+  const stillFrames = useRef(0);
+  const forecast = useRef<Quaternion | null>(null);
+  const layoutApplied = useRef(false);
+  const layout = useRef(new Quaternion());
+  const numerals = useRef<Group>(null);
+  const settleTarget = useRef(new Quaternion());
   const fallingSpeed = useRef(0);
   const settleSince = useRef(0);
   const settleStart = useRef(new Quaternion());
@@ -139,18 +148,26 @@ export function TableDice(props: TableDiceProps) {
     props.onStateChange(next);
   }, [props.onStateChange]);
 
+  const setLayout = useCallback((next: Quaternion) => {
+    layout.current.copy(next);
+    numerals.current?.quaternion.copy(next);
+  }, []);
+
   const reset = useCallback((value: number, returnToHand = false) => {
     const rigidBody = body.current;
     if (!rigidBody) return;
     releaseGrip();
-    rigidBody.setAngularDamping(0.18);
+    forecast.current = null;
+    layoutApplied.current = false;
+    setLayout(new Quaternion());
+    rigidBody.setAngularDamping(DIE_PHYSICS.angularDamping);
     rigidBody.setGravityScale(0, true);
     if (returnToHand) rigidBody.setTranslation(handPosition.current, true);
     rigidBody.setRotation(targetQuaternion(value), true);
     rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
     rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
     setState(returnToHand || props.turnKey === preparedTurn.current && !!props.turnKey ? "ready" : "settled");
-  }, [releaseGrip, setState, props.turnKey]);
+  }, [releaseGrip, setLayout, setState, props.turnKey]);
 
   const launch = useCallback((from: { x: number; z: number }, to: { x: number; z: number }) => {
     const rigidBody = body.current;
@@ -164,16 +181,22 @@ export function TableDice(props: TableDiceProps) {
       velocity.y += MathUtils.clamp(swingVelocity.y, -2, 2);
       velocity.z += MathUtils.clamp(swingVelocity.z, -3, 3);
     }
-    rigidBody.setAngularDamping(0.18);
+    rigidBody.setAngularDamping(DIE_PHYSICS.angularDamping);
     rigidBody.setGravityScale(1, true);
     rigidBody.setLinvel(velocity, true);
     if (!wasDragging) rigidBody.setAngvel({ x: 8 + Math.abs(velocity.z), y: 5 + velocity.x, z: 7 - velocity.x }, true);
+    // The numerals start in their printed layout; once the result is known they are
+    // turned so that it lands on the face this throw will physically end up on.
+    setLayout(new Quaternion());
+    layoutApplied.current = false;
+    forecast.current = props.reducedMotion ? null : forecastRestRotation(rapier, world, rigidBody.handle);
     rollingSince.current = performance.now();
-    impactPlayed.current = false;
+    lastImpact.current = 0;
+    stillFrames.current = 0;
     fallingSpeed.current = 0;
     setState("rolling");
     return true;
-  }, [releaseGrip, setState]);
+  }, [props.reducedMotion, rapier, releaseGrip, setLayout, setState, world]);
 
   const launchFromKey = useCallback(() => {
     const [dragX, dragY] = throwVector(props.rollKey);
@@ -271,22 +294,38 @@ export function TableDice(props: TableDiceProps) {
 
   useFrame(() => {
     const rigidBody = body.current;
-    if (!rigidBody || lifecycle.current.targetValue === null || state.current !== "rolling") return;
+    if (!rigidBody || state.current !== "rolling") return;
+    const value = lifecycle.current.targetValue;
+    // The result usually arrives while the die is still tumbling, which hides the swap.
+    if (value !== null && !layoutApplied.current) {
+      layoutApplied.current = true;
+      if (forecast.current) setLayout(numeralLayout(value, forecast.current, numeralUp));
+    }
     const elapsed = performance.now() - rollingSince.current;
     const translation = rigidBody.translation();
     const outOfBounds = elapsed > 600 && (Math.abs(translation.x) > 12.4 || Math.abs(translation.z) > 3.9 || translation.y < -1);
-    if (!outOfBounds && elapsed < (props.reducedMotion ? 80 : 1050)) return;
+    stillFrames.current = isAtRest(rigidBody.linvel(), rigidBody.angvel()) ? stillFrames.current + 1 : 0;
+    const resting = props.reducedMotion ? elapsed >= 80 : elapsed > 500 && stillFrames.current >= 8;
+    if (!outOfBounds && !resting && elapsed < 6000) return;
+    if (value === null) return;
     const current = rigidBody.rotation();
     settleStart.current.set(current.x, current.y, current.z, current.w);
+    settleTarget.current.copy(nearestRestingRotation(value, layout.current, settleStart.current));
+    rigidBody.setGravityScale(0, true);
+    rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    if (!outOfBounds && settleStart.current.angleTo(settleTarget.current) < 0.12) {
+      // It landed on the right face by itself, like a real throw.
+      setState("settled");
+      props.onSettled();
+      return;
+    }
     settlePosition.current.set(
       MathUtils.clamp(translation.x, -10.8, 10.8),
       0.79,
       MathUtils.clamp(translation.z, -2.45, 2.45),
     );
     settleSince.current = performance.now();
-    rigidBody.setGravityScale(0, true);
-    rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
     setState("settling");
   });
 
@@ -297,7 +336,7 @@ export function TableDice(props: TableDiceProps) {
     const duration = props.reducedMotion ? 100 : 420;
     const progress = MathUtils.clamp((performance.now() - settleSince.current) / duration, 0, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
-    const rotation = settleStart.current.clone().slerp(targetQuaternion(value), eased);
+    const rotation = settleStart.current.clone().slerp(settleTarget.current, eased);
     const translation = rigidBody.translation();
     rigidBody.setRotation(rotation, true);
     rigidBody.setTranslation({
@@ -373,19 +412,22 @@ export function TableDice(props: TableDiceProps) {
 
   return <>
     <RigidBody ref={grip} type="kinematicPosition" colliders={false} />
-    <RigidBody ref={body} additionalSolverIterations={8} colliders="cuboid" restitution={0.62} friction={0.72}
+    <RigidBody ref={body} additionalSolverIterations={DIE_PHYSICS.solverIterations} colliders="cuboid" restitution={DIE_PHYSICS.restitution} friction={DIE_PHYSICS.friction}
     onCollisionEnter={({ other, manifold }) => {
-      if (state.current !== "rolling" || impactPlayed.current || fallingSpeed.current > -0.5
+      const now = performance.now();
+      if (state.current !== "rolling" || now - lastImpact.current < 140 || fallingSpeed.current > -1.2
         || !other.rigidBody?.isFixed() || Math.abs(manifold.normal().y) < 0.5) return;
-      impactPlayed.current = true;
+      lastImpact.current = now;
       playDiceImpactSound();
     }}
-    linearDamping={0.14} angularDamping={0.18} position={[READY_POSITION.x, READY_POSITION.y, READY_POSITION.z]}>
+    linearDamping={DIE_PHYSICS.linearDamping} angularDamping={DIE_PHYSICS.angularDamping} position={[READY_POSITION.x, READY_POSITION.y, READY_POSITION.z]}>
     <mesh geometry={geometry} castShadow receiveShadow
       onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}
       onPointerCancel={cancelDrag}>
       <meshStandardMaterial color={dieColor.body} roughness={0.42} metalness={0.02} />
-      {[1, 2, 3, 4, 5, 6].map((value) => <Numeral key={value} value={value} ink={dieColor.ink} />)}
+      <group ref={numerals}>
+        {[1, 2, 3, 4, 5, 6].map((value) => <Numeral key={value} value={value} ink={dieColor.ink} />)}
+      </group>
     </mesh>
   </RigidBody></>;
 }
