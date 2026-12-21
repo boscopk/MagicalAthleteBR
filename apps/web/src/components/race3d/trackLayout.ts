@@ -19,6 +19,8 @@ export interface RacerPlacement extends RacerPlacementInput {
   world: WorldPoint;
   slotIndex: number;
   slotCount: number;
+  /** Size multiplier for the standee, from how crowded its space is. */
+  pieceScale: number;
   tangent: WorldPoint;
 }
 
@@ -26,11 +28,33 @@ export const TRACK_LENGTH = 30;
 
 // One print grid shared by the artwork, 2D renderer and 3D racer placement.
 export const BOARD_SIZE = { width: 24, depth: 7.2 } as const;
+/**
+ * Sized against the physical game: a standard wooden racer stands about as
+ * tall as a track space is wide (~1.55 world units here) and is a chunky
+ * slab a bit over a third as thick as it is wide.
+ */
 export const RACER_PIECE_DIMENSIONS = {
-  baseRadius: 0.28,
-  portraitWidth: 0.62,
-  portraitHeight: 0.9,
+  baseRadius: 0.32,
+  portraitWidth: 0.73,
+  portraitHeight: 1.45,
+  thickness: 0.27,
 } as const;
+/**
+ * Pieces cut bigger than the rest. Huge Baby is a block as wide as a whole
+ * track space and far thicker than any other racer.
+ */
+export const OVERSIZED_RACERS: Readonly<Record<string, { size: number; thickness: number }>> = {
+  huge_baby: { size: 1.3, thickness: 2.6 },
+};
+
+export function standeeThickness(athleteId: string, scale = 1): number {
+  return RACER_PIECE_DIMENSIONS.thickness * (OVERSIZED_RACERS[athleteId]?.thickness ?? 1) * scale;
+}
+
+/** Face size of a racer's standee, keeping the token's printed proportions. */
+export function standeeFaceSize(athleteId: string, pixels: { width: number; height: number }, scale = 1) {
+  return tokenPlaneSize(pixels, scale * (OVERSIZED_RACERS[athleteId]?.size ?? 1));
+}
 /**
  * Racer tokens are standee cut-outs that share one pixel scale: a typical
  * racer is ~239 px tall, Legs is taller, Huge Baby is short and wide. Keeping
@@ -147,6 +171,22 @@ export function racerPieceScale(slotCount: number): number {
   }
 }
 
+function alongLength(pose: TrackPose): number {
+  return Math.abs(pose.tangent.x) > 0 ? pose.size[0] : pose.size[1];
+}
+
+const STANDARD_CELL_ALONG = TRACK_PRINT.cellWidth * WORLD_SCALE - TRACK_GRID_GAP;
+
+/**
+ * Standee scale for a crowd of `slotCount` racers on `pose`. Ordinary spaces
+ * shrink pieces as they fill up; the long start box and finish badge have
+ * room to keep crowds close to full size.
+ */
+export function placementScale(pose: TrackPose, slotCount: number): number {
+  const roomier = Math.max(1, Math.min(1.9, alongLength(pose) / STANDARD_CELL_ALONG));
+  return Math.min(1, racerPieceScale(slotCount) * roomier);
+}
+
 export function normalizedTrackStep(position: number, finishLine = TRACK_LENGTH): number {
   const safeFinishLine = Number.isFinite(finishLine) ? Math.max(1, finishLine) : TRACK_LENGTH;
   const safePosition = Number.isFinite(position) ? Math.max(0, Math.min(position, safeFinishLine)) : 0;
@@ -160,7 +200,7 @@ export function trackPose(position: number, finishLine = TRACK_LENGTH): TrackPos
 export function slotWorldPosition(pose: TrackPose, slotIndex: number, slotCount = 6): WorldPoint {
   const count = clampSlotCount(slotCount);
   const coordinate = slotCoordinate(slotIndex, count);
-  const scale = racerPieceScale(count);
+  const scale = placementScale(pose, count);
   const footprint = (RACER_PIECE_DIMENSIONS.portraitWidth * scale) / 2;
   const alongSize = Math.abs(pose.tangent.x) > 0 ? pose.size[0] : pose.size[1];
   const acrossSize = Math.abs(pose.tangent.x) > 0 ? pose.size[1] : pose.size[0];
@@ -196,6 +236,7 @@ export function assignRacerPlacements(racers: readonly RacerPlacementInput[], fi
       ...racer,
       slotIndex,
       slotCount,
+      pieceScale: placementScale(pose, slotCount),
       world: slotWorldPosition(pose, slotIndex, slotCount),
       tangent: pose.tangent,
     };

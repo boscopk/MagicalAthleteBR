@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from "@react-three/rapier";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CanvasTexture, DoubleSide, ExtrudeGeometry, PCFSoftShadowMap, RepeatWrapping, Shape, SRGBColorSpace, TextureLoader, Vector3 } from "three";
+import { CanvasTexture, DoubleSide, ExtrudeGeometry, PCFSoftShadowMap, RepeatWrapping, Shape, SRGBColorSpace, TextureLoader, Vector3, type Group, type Texture } from "three";
 import { RaceActionIsland } from "../RaceActionIsland";
 import { FinishFireworks } from "./FinishFireworks";
 import type { ActionMoment } from "../../eventPresentation";
@@ -17,9 +17,10 @@ import {
   BOARD_SIZE,
   DEFAULT_TOKEN_PIXELS,
   RACER_PIECE_DIMENSIONS,
-  racerPieceScale,
-  tokenPlaneSize,
+  standeeFaceSize,
+  standeeThickness,
 } from "./trackLayout";
+import { standeeOutline } from "./standeeShape";
 import { createBoardCanvas, drawBoardArtwork, loadBoardAtlas } from "./boardArtwork";
 import { TableDice, type DiceLauncher, type DiceThrowState } from "./TableDice";
 import { boardTextureScale, racePixelRatio } from "./renderQuality";
@@ -50,7 +51,6 @@ export interface RaceTableSceneProps {
   };
 }
 
-const PLAYER_COLORS = ["#e8422e", "#4386c6", "#efbd25", "#43a45c", "#d45f9d", "#855ab0"];
 const INK = "#1d1e21";
 
 function FollowCameraRig({ players, finishLine, focus, activePlayerId, overview, reducedMotion }: Pick<RaceTableSceneProps, "players" | "finishLine" | "focus" | "activePlayerId"> & {
@@ -76,7 +76,7 @@ function FollowCameraRig({ players, finishLine, focus, activePlayerId, overview,
     const z = overview ? 0 : subject?.world.z ?? 0;
     const blend = reducedMotion || !initialized.current ? 1 : 1 - Math.exp(-delta * 3.2);
     target.current.lerp(desired.set(x, .25, z), blend);
-    const elevation = Math.PI * (overview ? 72 : 57) / 180;
+    const elevation = Math.PI * (overview ? 72 : 50) / 180;
     desired.set(target.current.x, Math.sin(elevation) * distance, target.current.z + Math.cos(elevation) * distance);
     camera.position.lerp(desired, blend);
     camera.lookAt(target.current);
@@ -179,18 +179,61 @@ function TrackBoard({ trackName }: Pick<RaceTableSceneProps, "trackName">) {
   </RigidBody>;
 }
 
-function RacerPiece({ athleteId, name, color, world, slotCount, tripped, finished, finishPosition, eliminated, reducedMotion, highlight }: {
+const STANDEE_YAW = -0.55;
+
+type Standee = { geometry: ExtrudeGeometry; edgeColor: string };
+const standeeCache = new Map<string, Standee | null>();
+
+/**
+ * Builds a solid wooden standee from the token's own silhouette: both faces
+ * carry the printed art, the sides are painted in the token's rim colour.
+ * The shape lives in a unit box (x, y in 0..1, depth 0..1) so one geometry
+ * per racer can be scaled to any size; cap UVs are then the shape coordinates.
+ */
+function buildStandee(athleteId: string, image: CanvasImageSource & { width: number; height: number }): Standee | null {
+  if (standeeCache.has(athleteId)) return standeeCache.get(athleteId) ?? null;
+  let standee: Standee | null = null;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (context) {
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      const outline = standeeOutline(pixels.data, canvas.width, canvas.height);
+      if (outline) {
+        const shape = new Shape();
+        outline.points.forEach((point, index) => index === 0 ? shape.moveTo(point.x, point.y) : shape.lineTo(point.x, point.y));
+        shape.closePath();
+        const geometry = new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, steps: 1 });
+        geometry.translate(-0.5, 0, -0.5);
+        standee = { geometry, edgeColor: outline.edgeColor };
+      }
+    }
+  } catch {
+    standee = null; // e.g. a tainted canvas: fall back to the flat cut-out
+  }
+  standeeCache.set(athleteId, standee);
+  return standee;
+}
+
+function RacerPiece({ athleteId, name, world, pieceScale, tripped, finished, finishPosition, eliminated, reducedMotion, highlight }: {
   highlight?: string;
-  athleteId: string; name: string; color: string; world: { x: number; z: number };
-  reducedMotion: boolean; slotCount: number; tripped: boolean; finished: boolean; finishPosition?: number | null; eliminated: boolean;
+  athleteId: string; name: string; world: { x: number; z: number };
+  reducedMotion: boolean; pieceScale: number; tripped: boolean; finished: boolean; finishPosition?: number | null; eliminated: boolean;
 }) {
   const { gl } = useThree();
   const [tokenPixels, setTokenPixels] = useState<{ width: number; height: number }>(DEFAULT_TOKEN_PIXELS);
+  const [standee, setStandee] = useState<Standee | null>(() => standeeCache.get(athleteId) ?? null);
   const texture = useMemo(() => {
-    const next = new TextureLoader().load(assetUrl(`assets/racer-tokens/${athleteId}.webp`), (loaded) => {
+    const next: Texture = new TextureLoader().load(assetUrl(`assets/racer-tokens/${athleteId}.webp`), (loaded) => {
       // Size the standee from the cut-out itself so no racer is stretched or squashed.
-      const image = loaded.image as { width?: number; height?: number } | undefined;
-      if (image?.width && image.height) setTokenPixels({ width: image.width, height: image.height });
+      const image = loaded.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+      if (image?.width && image.height) {
+        setTokenPixels({ width: image.width, height: image.height });
+        setStandee(buildStandee(athleteId, image));
+      }
     });
     next.colorSpace = SRGBColorSpace;
     if (festivalArtEnabled) next.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
@@ -199,37 +242,47 @@ function RacerPiece({ athleteId, name, color, world, slotCount, tripped, finishe
   useEffect(() => () => texture.dispose(), [texture]);
   const body = useRef<RapierRigidBody>(null);
   const initialPosition = useRef<[number, number, number]>([world.x, .285, world.z]);
-  useFrame((_, delta) => {
+  const pivot = useRef<Group>(null);
+  useFrame(({ camera }, delta) => {
     if (!body.current) return;
     const current = body.current.translation();
     const blend = reducedMotion ? 1 : 1 - Math.exp(-delta * 14);
     body.current.setNextKinematicTranslation({ x: current.x + (world.x - current.x) * blend,
       y: .285, z: current.z + (world.z - current.z) * blend });
+    // Turn each standee to the same three-quarter view of the camera, wherever
+    // it stands on screen, so its painted wooden edge always shows.
+    if (pivot.current) {
+      const facing = Math.atan2(camera.position.x - current.x, camera.position.z - current.z) + STANDEE_YAW;
+      pivot.current.rotation.set(tripped ? -Math.PI / 2 : 0, facing, 0, "YXZ");
+    }
   });
-  const scale = racerPieceScale(slotCount);
-  const baseHeight = 0.18 * scale;
-  const { width: portraitWidth, height: portraitHeight } = tokenPlaneSize(tokenPixels, scale);
-  // Wide standees (Huge Baby, Sisyphus) get a base wide enough to stand on.
-  const baseRadius = Math.max(RACER_PIECE_DIMENSIONS.baseRadius * scale, portraitWidth * 0.42);
-  const lean = tripped ? -Math.PI / 2 : 0;
+  const scale = pieceScale;
+  // Like the physical game, the wooden standee stands on its own, without a base.
+  const baseHeight = 0;
+  const { width: portraitWidth, height: portraitHeight } = standeeFaceSize(athleteId, tokenPixels, scale);
+  const thickness = standeeThickness(athleteId, scale);
+  // Half the diagonal of the standee's base: it may be turned any way on the board.
+  const footprintRadius = Math.hypot(portraitWidth, thickness) / 2;
+  const baseRadius = Math.max(RACER_PIECE_DIMENSIONS.baseRadius * scale, portraitWidth * 0.4, thickness * 0.8);
+  const artOpacity = eliminated ? 0.55 : 1;
   return <RigidBody type="kinematicPosition" ref={body} colliders={false} position={initialPosition.current}>
-    <CuboidCollider args={[portraitWidth / 2, (baseHeight + portraitHeight) / 2, 0.06 * scale]}
+    <CuboidCollider args={[portraitWidth / 2, (baseHeight + portraitHeight) / 2, Math.max(thickness, 0.06 * scale) / 2]}
       position={[0, (baseHeight + portraitHeight) / 2, 0]} friction={0.7} restitution={0.45} />
-    {highlight && <mesh position={[0, .025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <ringGeometry args={[baseRadius * 1.2, baseRadius * 1.6, 48]} />
-      <meshBasicMaterial color={highlight} side={DoubleSide} depthTest={false} />
+    {highlight && <mesh position={[0, .02, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+      {/* A ring on the board around the standee's footprint; the piece hides the part behind it. */}
+      <ringGeometry args={[footprintRadius + 0.04 * scale, footprintRadius + 0.16 * scale, 48]} />
+      <meshBasicMaterial color={highlight} side={DoubleSide} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
     </mesh>}
-    <group rotation={[lean, 0, 0]} position={[0, tripped ? baseHeight / 2 : 0, 0]}>
-      <mesh castShadow receiveShadow position={[0, baseHeight / 2, 0]}>
-        <cylinderGeometry args={[baseRadius * 0.88, baseRadius, baseHeight, 24]} />
-        <meshStandardMaterial color={eliminated ? "#777777" : color} roughness={0.62} />
-      </mesh>
-      <mesh castShadow position={[0, baseHeight + portraitHeight / 2 - 0.035 * scale, 0]}>
+    <group ref={pivot} position={[0, tripped ? thickness / 2 : baseHeight, 0]}>
+      {standee ? <mesh key="solid" castShadow receiveShadow geometry={standee.geometry} scale={[portraitWidth, portraitHeight, thickness]}>
+        <meshStandardMaterial attach="material-0" map={texture} roughness={0.62} transparent={eliminated} opacity={artOpacity} />
+        <meshStandardMaterial attach="material-1" color={eliminated ? "#8a8a8a" : standee.edgeColor} roughness={0.8} transparent={eliminated} opacity={artOpacity} />
+      </mesh> : <mesh key="flat" castShadow position={[0, portraitHeight / 2, 0]}>
         <planeGeometry args={[portraitWidth, portraitHeight]} />
-        <meshStandardMaterial map={texture} transparent alphaTest={0.08} side={DoubleSide} roughness={0.7} opacity={eliminated ? 0.55 : 1} />
-      </mesh>
-      {finished && <mesh position={[0, baseHeight + 0.01, baseRadius * 1.1]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[baseRadius * 0.52, baseRadius * 0.72, 24]} /><meshBasicMaterial color="#efbd25" />
+        <meshStandardMaterial map={texture} transparent alphaTest={0.08} side={DoubleSide} roughness={0.7} opacity={artOpacity} />
+      </mesh>}
+      {finished && <mesh position={[0, 0.012, baseRadius * 1.15]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[baseRadius * 0.4, baseRadius * 0.58, 24]} /><meshBasicMaterial color="#efbd25" />
       </mesh>}
     </group>
     {finished && (finishPosition === 1 || finishPosition === 2) && <FinishFireworks place={finishPosition} reducedMotion={reducedMotion} />}
@@ -255,7 +308,7 @@ function RacerFleet({ players, finishLine, reducedMotion, moment, focus }: Pick<
       highlight={moment?.target.playerId === player.id && moment.target.athleteId === racer.id ? "#ff9247"
         : moment?.source.playerId === player.id && moment.source.athleteId === racer.id ? "#37d7ec"
         : focus?.athleteId === racer.id && (!focus.playerId || focus.playerId === player.id) ? "#37d7ec" : undefined}
-      reducedMotion={reducedMotion} color={PLAYER_COLORS[placement.playerIndex]} world={placement.world} slotCount={placement.slotCount} tripped={racer.tripped}
+      reducedMotion={reducedMotion} world={placement.world} pieceScale={placement.pieceScale} tripped={racer.tripped}
       finished={racer.finished} finishPosition={racer.finishPosition} eliminated={racer.eliminated} />;
   })}</>;
 }
