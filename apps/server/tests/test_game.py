@@ -37,7 +37,8 @@ def test_complete_catalog_matches_vendored_rules(monkeypatch: pytest.MonkeyPatch
     from magsim.racers import get_ability_classes
 
     assert len(ATHLETE_CATALOG) == 36
-    assert {card.engine_name for card in ATHLETE_CATALOG} == set(RACER_ABILITIES)
+    assert {card.engine_name for card in ATHLETE_CATALOG} <= set(RACER_ABILITIES)
+    assert len(RACER_ABILITIES) >= 70  # base game + Second Wind
 
     monkeypatch.setattr(
         pkgutil,

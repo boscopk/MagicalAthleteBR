@@ -1,218 +1,428 @@
 [
     {
-        "racer_name": "Centaur",
-        "speed": 4.079,
-        "winrate": 0.085,
-        "avg_vp": 0.891
-    },
-    {
-        "racer_name": "Egg",
-        "speed": 6.565,
-        "winrate": 0.273,
-        "avg_vp": 2.401
-    },
-    {
-        "racer_name": "Mastermind",
-        "speed": 3.985,
-        "winrate": 0.046,
-        "avg_vp": 1.417
-    },
-    {
-        "racer_name": "Alchemist",
-        "speed": 4.702,
-        "winrate": 0.092,
-        "avg_vp": 0.988
-    },
-    {
-        "racer_name": "HugeBaby",
-        "speed": 4.084,
-        "winrate": 0.087,
-        "avg_vp": 0.961
-    },
-    {
-        "racer_name": "RocketScientist",
-        "speed": 6.937,
-        "winrate": 0.232,
-        "avg_vp": 1.566
-    },
-    {
-        "racer_name": "Blimp",
-        "speed": 5.737,
-        "winrate": 0.105,
-        "avg_vp": 0.797
-    },
-    {
-        "racer_name": "Suckerfish",
-        "speed": 8.294,
-        "winrate": 0.257,
-        "avg_vp": 2.127
-    },
-    {
-        "racer_name": "Legs",
-        "speed": 2.012,
-        "winrate": 0.281,
-        "avg_vp": 1.856
-    },
-    {
-        "racer_name": "Hypnotist",
-        "speed": 4.191,
-        "winrate": 0.217,
-        "avg_vp": 1.648
-    },
-    {
-        "racer_name": "Twin",
-        "speed": 7.83,
-        "winrate": 0.374,
-        "avg_vp": 2.607
-    },
-    {
-        "racer_name": "Sisyphus",
-        "speed": 4.768,
-        "winrate": 0.005,
-        "avg_vp": 3.364
-    },
-    {
-        "racer_name": "Leaptoad",
-        "speed": 5.25,
-        "winrate": 0.171,
-        "avg_vp": 1.426
-    },
-    {
-        "racer_name": "Romantic",
-        "speed": 9.698,
-        "winrate": 0.539,
-        "avg_vp": 2.773
-    },
-    {
-        "racer_name": "Dicemonger",
-        "speed": 7.132,
-        "winrate": 0.268,
-        "avg_vp": 2.399
-    },
-    {
-        "racer_name": "Inchworm",
-        "speed": 4.658,
-        "winrate": 0.118,
-        "avg_vp": 1.39
-    },
-    {
-        "racer_name": "LovableLoser",
-        "speed": 3.828,
-        "winrate": 0.042,
-        "avg_vp": 3.257
-    },
-    {
         "racer_name": "Scoocher",
-        "speed": 10.724,
-        "winrate": 0.578,
-        "avg_vp": 4.533
+        "speed": 8.293,
+        "winrate": 0.416,
+        "avg_vp": 2.848
     },
     {
-        "racer_name": "Skipper",
-        "speed": 3.791,
-        "winrate": 0.23,
-        "avg_vp": 1.668
+        "racer_name": "BiteMark",
+        "speed": 3.549,
+        "winrate": 0.283,
+        "avg_vp": 1.75
     },
     {
-        "racer_name": "Magician",
-        "speed": 4.812,
-        "winrate": 0.168,
-        "avg_vp": 1.475
-    },
-    {
-        "racer_name": "Lackey",
-        "speed": 5.753,
-        "winrate": 0.192,
-        "avg_vp": 1.452
-    },
-    {
-        "racer_name": "Hare",
-        "speed": 6.288,
-        "winrate": 0.196,
-        "avg_vp": 1.338
-    },
-    {
-        "racer_name": "Cheerleader",
-        "speed": 6.041,
-        "winrate": 0.211,
-        "avg_vp": 1.675
-    },
-    {
-        "racer_name": "Copycat",
-        "speed": 6.025,
-        "winrate": 0.183,
-        "avg_vp": 1.605
-    },
-    {
-        "racer_name": "PartyAnimal",
-        "speed": 5.105,
-        "winrate": 0.246,
-        "avg_vp": 1.582
-    },
-    {
-        "racer_name": "BabaYaga",
-        "speed": 4.032,
-        "winrate": 0.163,
-        "avg_vp": 1.289
-    },
-    {
-        "racer_name": "ThirdWheel",
-        "speed": 4.976,
-        "winrate": 0.134,
-        "avg_vp": 1.14
-    },
-    {
-        "racer_name": "Duelist",
-        "speed": 6.199,
-        "winrate": 0.167,
-        "avg_vp": 1.295
+        "racer_name": "Blunderdog",
+        "speed": 7.122,
+        "winrate": 0.16,
+        "avg_vp": 1.056
     },
     {
         "racer_name": "Genius",
-        "speed": 3.86,
-        "winrate": 0.16,
-        "avg_vp": 1.197
+        "speed": 3.264,
+        "winrate": 0.182,
+        "avg_vp": 1.233
     },
     {
-        "racer_name": "Mouth",
-        "speed": 3.99,
-        "winrate": 0.172,
-        "avg_vp": 1.436
+        "racer_name": "PartyAnimal",
+        "speed": 4.226,
+        "winrate": 0.216,
+        "avg_vp": 1.368
     },
     {
-        "racer_name": "Gunk",
-        "speed": 3.983,
-        "winrate": 0.159,
-        "avg_vp": 1.334
+        "racer_name": "Dicemonger",
+        "speed": 6.264,
+        "winrate": 0.267,
+        "avg_vp": 1.994
     },
     {
-        "racer_name": "FlipFlop",
-        "speed": 10.578,
-        "winrate": 0.356,
-        "avg_vp": 2.513
+        "racer_name": "Penguin",
+        "speed": 4.917,
+        "winrate": 0.326,
+        "avg_vp": 1.859
     },
     {
-        "racer_name": "Coach",
-        "speed": 5.071,
-        "winrate": 0.117,
-        "avg_vp": 0.993
-    },
-    {
-        "racer_name": "Heckler",
-        "speed": 7.18,
-        "winrate": 0.365,
-        "avg_vp": 2.116
-    },
-    {
-        "racer_name": "Stickler",
-        "speed": 4.077,
-        "winrate": 0.183,
-        "avg_vp": 1.516
+        "racer_name": "Diva",
+        "speed": 7.789,
+        "winrate": 0.3,
+        "avg_vp": 1.758
     },
     {
         "racer_name": "Banana",
-        "speed": 4.061,
-        "winrate": 0.103,
-        "avg_vp": 1.024
+        "speed": 3.303,
+        "winrate": 0.162,
+        "avg_vp": 1.194
+    },
+    {
+        "racer_name": "Kingtripper",
+        "speed": 3.293,
+        "winrate": 0.241,
+        "avg_vp": 1.513
+    },
+    {
+        "racer_name": "FlipFlop",
+        "speed": 5.432,
+        "winrate": 0.331,
+        "avg_vp": 1.928
+    },
+    {
+        "racer_name": "Mouth",
+        "speed": 3.342,
+        "winrate": 0.211,
+        "avg_vp": 1.508
+    },
+    {
+        "racer_name": "ShowOff",
+        "speed": 4.553,
+        "winrate": 0.197,
+        "avg_vp": 1.338
+    },
+    {
+        "racer_name": "Hopfrog",
+        "speed": 3.28,
+        "winrate": 0.18,
+        "avg_vp": 1.287
+    },
+    {
+        "racer_name": "HugeBaby",
+        "speed": 3.276,
+        "winrate": 0.116,
+        "avg_vp": 0.922
+    },
+    {
+        "racer_name": "Blimp",
+        "speed": 4.85,
+        "winrate": 0.133,
+        "avg_vp": 0.982
+    },
+    {
+        "racer_name": "Streaker",
+        "speed": 3.286,
+        "winrate": 0.096,
+        "avg_vp": 3.235
+    },
+    {
+        "racer_name": "Skipper",
+        "speed": 3.303,
+        "winrate": 0.279,
+        "avg_vp": 1.763
+    },
+    {
+        "racer_name": "Alchemist",
+        "speed": 4.007,
+        "winrate": 0.158,
+        "avg_vp": 1.216
+    },
+    {
+        "racer_name": "Stunner",
+        "speed": 3.271,
+        "winrate": 0.185,
+        "avg_vp": 1.316
+    },
+    {
+        "racer_name": "Egg",
+        "speed": 4.626,
+        "winrate": 0.225,
+        "avg_vp": 1.942
+    },
+    {
+        "racer_name": "Tail",
+        "speed": 4.716,
+        "winrate": 0.243,
+        "avg_vp": 1.655
+    },
+    {
+        "racer_name": "LeSaboteur",
+        "speed": 3.3,
+        "winrate": 0.156,
+        "avg_vp": 1.223
+    },
+    {
+        "racer_name": "Lackey",
+        "speed": 4.474,
+        "winrate": 0.211,
+        "avg_vp": 1.5
+    },
+    {
+        "racer_name": "Nemesis",
+        "speed": 5.37,
+        "winrate": 0.321,
+        "avg_vp": 1.957
+    },
+    {
+        "racer_name": "Mush",
+        "speed": 3.993,
+        "winrate": 0.205,
+        "avg_vp": 1.535
+    },
+    {
+        "racer_name": "Soulmate",
+        "speed": 4.161,
+        "winrate": 0.156,
+        "avg_vp": 1.097
+    },
+    {
+        "racer_name": "Cheatah",
+        "speed": 3.11,
+        "winrate": 0.105,
+        "avg_vp": 0.838
+    },
+    {
+        "racer_name": "Sisyphus",
+        "speed": 3.253,
+        "winrate": 0.073,
+        "avg_vp": 3.587
+    },
+    {
+        "racer_name": "Stickler",
+        "speed": 3.293,
+        "winrate": 0.256,
+        "avg_vp": 1.679
+    },
+    {
+        "racer_name": "Doppelgangster",
+        "speed": 3.525,
+        "winrate": 0.215,
+        "avg_vp": 1.436
+    },
+    {
+        "racer_name": "Heckler",
+        "speed": 5.182,
+        "winrate": 0.313,
+        "avg_vp": 1.969
+    },
+    {
+        "racer_name": "Coach",
+        "speed": 4.189,
+        "winrate": 0.158,
+        "avg_vp": 1.141
+    },
+    {
+        "racer_name": "Kraken",
+        "speed": 3.263,
+        "winrate": 0.228,
+        "avg_vp": 1.425
+    },
+    {
+        "racer_name": "Romantic",
+        "speed": 7.033,
+        "winrate": 0.408,
+        "avg_vp": 2.418
+    },
+    {
+        "racer_name": "Cheerleader",
+        "speed": 4.957,
+        "winrate": 0.229,
+        "avg_vp": 1.62
+    },
+    {
+        "racer_name": "Twin",
+        "speed": 5.107,
+        "winrate": 0.277,
+        "avg_vp": 1.96
+    },
+    {
+        "racer_name": "RocketScientist",
+        "speed": 4.199,
+        "winrate": 0.198,
+        "avg_vp": 1.285
+    },
+    {
+        "racer_name": "NepoBaby",
+        "speed": 6.41,
+        "winrate": 0.247,
+        "avg_vp": 1.528
+    },
+    {
+        "racer_name": "SpeedDemon",
+        "speed": 4.912,
+        "winrate": 0.174,
+        "avg_vp": 1.069
+    },
+    {
+        "racer_name": "Critic",
+        "speed": 3.309,
+        "winrate": 0.107,
+        "avg_vp": 0.863
+    },
+    {
+        "racer_name": "Icarus",
+        "speed": 6.455,
+        "winrate": 0.156,
+        "avg_vp": 0.882
+    },
+    {
+        "racer_name": "Mastermind",
+        "speed": 3.299,
+        "winrate": 0.106,
+        "avg_vp": 1.252
+    },
+    {
+        "racer_name": "Legs",
+        "speed": 4.578,
+        "winrate": 0.316,
+        "avg_vp": 1.948
+    },
+    {
+        "racer_name": "Centaur",
+        "speed": 3.281,
+        "winrate": 0.132,
+        "avg_vp": 1.022
+    },
+    {
+        "racer_name": "TheHose",
+        "speed": 3.272,
+        "winrate": 0.154,
+        "avg_vp": 1.151
+    },
+    {
+        "racer_name": "ReRunner",
+        "speed": 3.285,
+        "winrate": 0.099,
+        "avg_vp": 0.797
+    },
+    {
+        "racer_name": "HogKnight",
+        "speed": 4.22,
+        "winrate": 0.152,
+        "avg_vp": 1.056
+    },
+    {
+        "racer_name": "Copycat",
+        "speed": 5.289,
+        "winrate": 0.197,
+        "avg_vp": 1.438
+    },
+    {
+        "racer_name": "Understudy",
+        "speed": 6.128,
+        "winrate": 0.228,
+        "avg_vp": 2.1
+    },
+    {
+        "racer_name": "LovableLoser",
+        "speed": 3.23,
+        "winrate": 0.097,
+        "avg_vp": 2.899
+    },
+    {
+        "racer_name": "Duelist",
+        "speed": 4.965,
+        "winrate": 0.185,
+        "avg_vp": 1.325
+    },
+    {
+        "racer_name": "Magician",
+        "speed": 5.381,
+        "winrate": 0.173,
+        "avg_vp": 1.339
+    },
+    {
+        "racer_name": "Null",
+        "speed": 3.339,
+        "winrate": 0.13,
+        "avg_vp": 1.017
+    },
+    {
+        "racer_name": "MrDiceGuy",
+        "speed": 4.329,
+        "winrate": 0.124,
+        "avg_vp": 0.989
+    },
+    {
+        "racer_name": "Hypnotist",
+        "speed": 3.282,
+        "winrate": 0.225,
+        "avg_vp": 1.485
+    },
+    {
+        "racer_name": "PartyPooper",
+        "speed": 3.88,
+        "winrate": 0.196,
+        "avg_vp": 1.58
+    },
+    {
+        "racer_name": "Mole",
+        "speed": 4.006,
+        "winrate": 0.15,
+        "avg_vp": 1.146
+    },
+    {
+        "racer_name": "BabaYaga",
+        "speed": 3.295,
+        "winrate": 0.176,
+        "avg_vp": 1.232
+    },
+    {
+        "racer_name": "Suckerfish",
+        "speed": 6.63,
+        "winrate": 0.236,
+        "avg_vp": 1.696
+    },
+    {
+        "racer_name": "Gunk",
+        "speed": 3.255,
+        "winrate": 0.175,
+        "avg_vp": 1.289
+    },
+    {
+        "racer_name": "Overtaker",
+        "speed": 4.874,
+        "winrate": 0.238,
+        "avg_vp": 1.608
+    },
+    {
+        "racer_name": "Hare",
+        "speed": 4.571,
+        "winrate": 0.2,
+        "avg_vp": 1.311
+    },
+    {
+        "racer_name": "Gloth",
+        "speed": 3.338,
+        "winrate": 0.07,
+        "avg_vp": 1.213
+    },
+    {
+        "racer_name": "Hotel",
+        "speed": 3.292,
+        "winrate": 0.114,
+        "avg_vp": 2.128
+    },
+    {
+        "racer_name": "Inchworm",
+        "speed": 3.979,
+        "winrate": 0.18,
+        "avg_vp": 1.395
+    },
+    {
+        "racer_name": "Leaptoad",
+        "speed": 4.187,
+        "winrate": 0.2,
+        "avg_vp": 1.41
+    },
+    {
+        "racer_name": "ThirdWheel",
+        "speed": 4.005,
+        "winrate": 0.166,
+        "avg_vp": 1.168
+    },
+    {
+        "racer_name": "Stepdad",
+        "speed": 3.293,
+        "winrate": 0.085,
+        "avg_vp": 1.812
+    },
+    {
+        "racer_name": "Spoilsport",
+        "speed": 3.226,
+        "winrate": 0.078,
+        "avg_vp": 1.449
+    },
+    {
+        "racer_name": "MagicalAthlete",
+        "speed": 6.637,
+        "winrate": 0.287,
+        "avg_vp": 1.643
     }
 ]

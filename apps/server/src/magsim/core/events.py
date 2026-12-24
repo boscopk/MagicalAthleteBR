@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from magsim.core.state import TimingMode
-    from magsim.core.types import Source
+    from magsim.core.types import Source, TwistName
 
 
 class Phase(IntEnum):
@@ -23,6 +23,7 @@ class Phase(IntEnum):
     MAIN_ACT = 20
     MOVE_EXEC = 21
     REACTION = 25
+    TWIST_QUEUE = 30  # After everything an earlier twist card queued has resolved
 
 
 EventTriggerMode = Literal[
@@ -66,6 +67,13 @@ class RacerFinishedEvent(GameEvent, HasTargetRacer):
 class RacerEliminatedEvent(GameEvent, HasTargetRacer): ...
 
 
+@dataclass(frozen=True)
+class RaceEndedEvent(GameEvent):
+    """Dispatched immediately when the race ends, for any reason."""
+
+    phase: Phase = Phase.SYSTEM
+
+
 # -- Turns --
 
 
@@ -93,6 +101,16 @@ class TurnEndEvent(GameEvent):
     """
 
     phase: Phase = Phase.SYSTEM
+
+
+@dataclass(frozen=True, kw_only=True)
+class TwistCardEvent(GameEvent):
+    """A drawn twist card whose turn to take effect comes after earlier cards have resolved."""
+
+    card: TwistName
+    triggering_idx: int
+    effect_phase: Phase
+    phase: Phase = Phase.TWIST_QUEUE
 
 
 # -- Roll and Modify --
@@ -123,10 +141,10 @@ class RollResultEvent(GameEvent, HasTargetRacer):
     """
 
     dice_value: int | None
+    dice_values: tuple[int, ...] = ()
     base_value: int
     final_value: int
     roll_serial: int
-    dice_values: tuple[int, ...] = ()
     roll_session_id: str | None = None
     roll_result_id: str | None = None
     phase: Phase = Phase.MAIN_ACT
@@ -138,7 +156,7 @@ class AbilityRollResultEvent(GameEvent):
     participant_racer_indices: tuple[int, ...]
     values: tuple[int, ...]
     winner_racer_idx: int
-    roll_session_id: str
+    roll_session_id: str | None = None  # None when every die was forced (Stunner)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -150,16 +168,19 @@ class RollData:
 # -- Main Move Modification --
 
 
-@dataclass(frozen=True)
+@dataclass
 class MoveDistanceQuery:
     racer_idx: int
     base_amount: int
     modifiers: list[int] = field(default_factory=list)
     modifier_sources: list[tuple[str, int]] = field(default_factory=list)
+    base_multiplier: int = 1
+    reversals: int = 0  # odd = backward main move, even = forward
 
     @property
     def final_value(self) -> int:
-        return max(0, self.base_amount + sum(self.modifiers))
+        forward = max(0, self.base_amount * self.base_multiplier + sum(self.modifiers))
+        return -forward if self.reversals % 2 else forward
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -184,7 +205,14 @@ class BaseValueModificationEvent(GameEvent):
 
 @dataclass(frozen=True, kw_only=True)
 class MainMoveSkippedEvent(GameEvent, HasTargetRacer):
+    """
+    lost: the move is gone, nothing replaces it.
+    traded: the move is swapped for another action of the racer.
+    turn_skipped: the racer's whole turn is never taken.
+    """
+
     responsible_racer_idx: int
+    kind: Literal["lost", "traded", "turn_skipped"] = "lost"
     phase: Phase = Phase.ROLL_DICE
 
 
@@ -288,6 +316,7 @@ class PassingEvent(GameEvent):
     target_racer_idx: Annotated[int, "The ID of the racer that is being passed."]
     tile_idx: int
     phase: Phase
+    is_main: bool = False
 
     @property
     def passing_racer_idx(self) -> int:
@@ -309,6 +338,7 @@ class PostTripEvent(GameEvent, HasTargetRacer): ...
 @dataclass(frozen=True)
 class TripRecoveryEvent(GameEvent, HasTargetRacer):
     tripping_racers: list[int | None] = field(default_factory=list)
+    lost_main_move: bool = True
     phase: Phase = Phase.PRE_MAIN
 
 
@@ -322,6 +352,7 @@ class AbilityTriggeredEvent(GameEvent):
     target_racer_idx: int | None
     movement_distance: int = 0
     scooch_reactors: set[int] = field(default_factory=set, kw_only=True, compare=False, repr=False)
+    detail: int | None = None  # a number the power chose, e.g. the number Cheatah set the die to
 
     @classmethod
     def from_event(cls, event: GameEvent) -> Self:

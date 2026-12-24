@@ -51,7 +51,7 @@ def test_duelist_triggers_when_racer_moves_onto_duelist_space() -> None:
     pending = scenario.engine.roll_broker.pending
     assert pending is not None
     assert pending.ability_name == "DuelistDuel"
-    assert pending.participants == (0, 1)
+    assert pending.participants == (0,)  # each duelist throws their own die, Duelist first
 
 
 def test_landing_is_visible_before_duel_choice_and_is_not_replayed():

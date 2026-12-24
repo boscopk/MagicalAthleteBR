@@ -5,9 +5,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, override
 
-from magsim.core.mixins import ApproachHookMixin, LandingHookMixin
+from magsim.core.mixins import (
+    ApproachHookMixin,
+    LandingHookMixin,
+    PositionRemapMixin,
+)
 from magsim.core.modifiers import SpaceModifier
-from magsim.engine.movement import push_move, push_trip
+from magsim.engine.logging import TWIST_BANNER
+from magsim.engine.movement import push_move, push_trip, push_warp
+from magsim.engine.twist import TWIST_DECK, TWIST_HANDLERS
 
 if TYPE_CHECKING:
     from magsim.core.events import GameEvent, Phase
@@ -16,19 +22,91 @@ if TYPE_CHECKING:
         AbilityName,
         BoardName,
         ModifierName,
+        Source,
+        TwistName,
     )
     from magsim.engine.game_engine import GameEngine
+
+TWISTY_TWIRL_TILE = 13
 
 
 @dataclass(slots=True)
 class Board:
     length: int
     static_features: dict[int, list[SpaceModifier]]
+    first_corner: int = 12
     second_turn: int = 15
+    twist_after_tile: int | None = None
     dynamic_modifiers: defaultdict[int, list[SpaceModifier]] = field(
         init=False,
         default_factory=lambda: defaultdict(list),
     )
+    forced_twists: list[TwistName] = field(default_factory=list)
+    banned_twists: frozenset[TwistName] = frozenset()
+    twists: list[TwistName] = field(init=False, default_factory=list)
+
+    def draw_twist(
+        self,
+        engine: GameEngine,
+        exclude: tuple[TwistName, ...] = (),
+    ) -> TwistName | None:
+        """Draw one card; forced cards (tests) are consumed before the random deck.
+
+        Banned and excluded cards are never drawn; None when no card is left.
+        """
+        if self.forced_twists:
+            card = self.forced_twists.pop(0)
+        else:
+            deck = [
+                c
+                for c in TWIST_DECK
+                if c not in self.banned_twists and c not in exclude
+            ]
+            if not deck:
+                engine.log_info("TWIST: no card left to draw.")
+                return None
+            card = engine.rng.choice(deck)
+        self.twists.append(card)
+        engine.log_info(TWIST_BANNER)
+        return card
+
+    def draw_twist_on_crossing(
+        self,
+        start_tile: int,
+        end_tile: int,
+        engine: GameEngine,
+        triggering_idx: int,
+        phase: Phase,
+    ) -> None:
+        """Draw the twist card once, when a move crosses from twist_after_tile to the next."""
+        if (
+            self.twist_after_tile is None
+            or self.twists
+            or not start_tile <= self.twist_after_tile < end_tile
+        ):
+            return
+        if (card := self.draw_twist(engine)) is not None:
+            TWIST_HANDLERS[card](engine, triggering_idx, phase)
+
+    def mirror(self) -> None:
+        """Renumber every tile p -> length - p: tile keys, corners and positions stored in tiles."""
+
+        def flip(tile: int) -> int:
+            return self.length - tile
+
+        self.static_features = {
+            flip(tile): mods for tile, mods in self.static_features.items()
+        }
+        self.dynamic_modifiers = defaultdict(
+            list,
+            {flip(tile): mods for tile, mods in self.dynamic_modifiers.items()},
+        )
+        for mods in (*self.static_features.values(), *self.dynamic_modifiers.values()):
+            for mod in mods:
+                if isinstance(mod, PositionRemapMixin):
+                    mod.remap_positions(flip)
+        self.first_corner = flip(self.first_corner)
+        self.second_turn = flip(self.second_turn)
 
     def register_modifier(
         self,
@@ -80,7 +158,13 @@ class Board:
         moving_racer_idx: int,
         engine: GameEngine,
         event: GameEvent,
+        departing_owners: frozenset[int] = frozenset(),
     ) -> int:
+        """Final tile after approach hooks.
+
+        `departing_owners` are racers leaving their tile in the same simultaneous warp: their
+        space modifiers (e.g. Huge Baby's blocker) move with them and do not block.
+        """
         visited: set[int] = set()
         current = target
 
@@ -92,6 +176,7 @@ class Board:
                 mod
                 for mod in self.get_modifiers_at(current)
                 if isinstance(mod, ApproachHookMixin)
+                and getattr(mod, "owner_idx", None) not in departing_owners
             ):
                 redirected = mod.on_approach(current, moving_racer_idx, engine, event)
                 if redirected != current:
@@ -119,11 +204,13 @@ class Board:
         racer_idx: int,
         phase: Phase,
         engine: GameEngine,
+        arrived_by: Source | None = None,
     ) -> None:
         for mod in (
             mod
             for mod in self.get_modifiers_at(tile)
             if isinstance(mod, LandingHookMixin)
+            and not (arrived_by == "WarpTile" and isinstance(mod, WarpTile))
         ):
             if not engine.get_racer(racer_idx).active:
                 return
@@ -195,6 +282,42 @@ class MoveDeltaTile(SpaceModifier, LandingHookMixin):
 
 
 @dataclass
+class WarpTile(SpaceModifier, LandingHookMixin, PositionRemapMixin):
+    """On landing, warp to the paired tile. Arriving by warp does not warp back."""
+
+    target: int = 0
+    priority: int = 5
+    owner_idx: int | None = None
+    name: AbilityName | ModifierName = "WarpTile"
+
+    @override
+    def remap_positions(self, remap: Callable[[int], int]) -> None:
+        self.target = remap(self.target)
+
+    @property
+    @override
+    def display_name(self) -> str:
+        return f"WarpTile(->{self.target})"
+
+    @override
+    def on_land(
+        self,
+        tile: int,
+        racer_idx: int,
+        phase: Phase,
+        engine: GameEngine,
+    ) -> None:
+        push_warp(
+            engine,
+            self.target,
+            phase=phase,
+            warped_racer_idx=racer_idx,
+            source=self.name,
+            responsible_racer_idx=None,
+        )
+
+
+@dataclass
 class TripTile(SpaceModifier, LandingHookMixin):
     """On landing, trip the racer (they skip their next main move)."""
 
@@ -233,6 +356,7 @@ class VictoryPointTile(SpaceModifier, LandingHookMixin):
     priority: int = 5
     owner_idx: int | None = None
     name: AbilityName | ModifierName = "VictoryPointTile"
+    consumable: bool = False
 
     @property
     @override
@@ -252,6 +376,8 @@ class VictoryPointTile(SpaceModifier, LandingHookMixin):
         engine.log_info(
             f"{self.display_name}: {racer.repr} gains +{self.amount} VP (now {racer.victory_points}).",
         )
+        if self.consumable:
+            engine.state.board.unregister_modifier(tile, self, engine)
 
 
 def build_wild_wilds() -> Board:
@@ -272,6 +398,20 @@ def build_wild_wilds() -> Board:
     )
 
 
+WHIRL_PAIRS = ((4, 6), (8, 12), (11, 15), (17, 22), (20, 23), (24, 28))
+
+
+def build_whirly_world() -> Board:
+    return Board(
+        length=30,
+        static_features={
+            tile: [WarpTile(None, target=other)]
+            for a, b in WHIRL_PAIRS
+            for tile, other in ((a, b), (b, a))
+        },
+    )
+
+
 BoardFactory = Callable[[], Board]
 
 BOARD_DEFINITIONS: dict[BoardName, BoardFactory] = {
@@ -280,4 +420,10 @@ BOARD_DEFINITIONS: dict[BoardName, BoardFactory] = {
         static_features={},
     ),
     "WildWilds": build_wild_wilds,
+    "WhirlyWorld": build_whirly_world,
+    "TwistyTwirl": lambda: Board(
+        length=30,
+        static_features={},
+        twist_after_tile=TWISTY_TWIRL_TILE,
+    ),
 }

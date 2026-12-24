@@ -7,6 +7,7 @@ from magsim.core.registry import RACER_ABILITIES
 
 if TYPE_CHECKING:
     import random
+    from collections.abc import Mapping
 
     from magsim.core.abilities import Ability
     from magsim.core.events import ScheduledEvent
@@ -23,18 +24,29 @@ class GameRules:
     timing_mode: TimingMode = "DFS"
     count_0_moves_for_ability_triggered: bool = False
     hr_mastermind_steal_1st: bool = False
+    starting_vp: bool = False
+
+    @classmethod
+    def for_play(cls, overrides: Mapping[str, object]) -> GameRules:
+        """Rules for real runs: starting VP on, config overrides applied on top."""
+        rules = cls(starting_vp=True)
+        for key, value in overrides.items():
+            if hasattr(rules, key):
+                setattr(rules, key, value)
+        return rules
 
 
 @dataclass(slots=True)
 class RollState:
     serial_id: int = 0
     dice_value: D6Values | None = None
+    dice_values: tuple[D6Values, ...] = ()
     base_value: int = 0
     final_value: int = 0
-    dice_values: tuple[D6Values, ...] = ()
     dice_result_ids: tuple[str, ...] = ()
     roll_session_id: str | None = None
     roll_result_id: str | None = None
+    no_move_by: AbilityName | None = None
 
 
 @runtime_checkable
@@ -67,6 +79,7 @@ class RacerState:
     # game state
     position: int | None = 0
     victory_points: int = 0
+    starting_vp: int = 0
     tripped: bool = False
     tripping_racers: list[int | None] = field(default_factory=list)
 
@@ -78,6 +91,7 @@ class RacerState:
     # finished
     finish_position: int | None = None
     eliminated: bool = False
+    sidelined: bool = False
 
     # abilities and modifiers
     modifiers: list[RacerModifier] = field(default_factory=list)
@@ -98,7 +112,12 @@ class RacerState:
 
     @property
     def active(self) -> bool:
-        return not self.finished and not self.eliminated and self.position is not None
+        return (
+            not self.finished
+            and not self.eliminated
+            and not self.sidelined
+            and self.position is not None
+        )
 
     def eliminate(self) -> None:
         self.position = None
@@ -113,6 +132,7 @@ def is_active(racer_state: RacerState) -> TypeGuard[ActiveRacerState]:
     return (
         racer_state.position is not None
         and not racer_state.eliminated
+        and not racer_state.sidelined
         and not racer_state.finished
     )
 
@@ -123,16 +143,21 @@ class GameState:
     board: Board
     rules: GameRules = field(default_factory=GameRules)
     current_racer_idx: int = 0
+    turn_start_position: int | None = None
     next_turn_override: int | None = None
     roll_state: RollState = field(default_factory=RollState)
 
     queue: list[ScheduledEvent] = field(default_factory=list)
     serial: int = 0
     race_active: bool = False
+    race_number: int = 1
+    finale_pending: bool = False
     history: set[int] = field(default_factory=set)
     _drawn_racers: set[RacerName] = field(default_factory=set)
     _removed_racers: set[RacerName] = field(default_factory=set)
     previous_winners: tuple[RacerName, ...] = ()
+    # Racers that draws (Egg, Twin, ...) may pick from; None means every racer.
+    racer_pool: frozenset[RacerName] | None = None
 
     @property
     def unavailable_racers(self) -> frozenset[RacerName]:
@@ -146,7 +171,10 @@ class GameState:
     @property
     def available_racers(self) -> frozenset[RacerName]:
         """Available = every racer - unavailable racers"""
-        return frozenset(RACER_ABILITIES.keys()).difference(self.unavailable_racers)
+        pool = frozenset(RACER_ABILITIES.keys())
+        if self.racer_pool is not None:
+            pool = pool.intersection(self.racer_pool)
+        return pool.difference(self.unavailable_racers)
 
     def draw_racers(self, k: int, *, rng: random.Random) -> frozenset[RacerName]:
         """Draw k racers that are available"""

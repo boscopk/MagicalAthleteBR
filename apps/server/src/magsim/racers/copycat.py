@@ -176,6 +176,8 @@ class AbilityCopyLead(Ability, SelectionDecisionMixin[ActiveRacerState]):
         # Update
         engine.replace_core_abilities(owner.idx, new_core)
 
+        # Kept from the online fork: copying counts as a power use (Scoocher reacts)
+        # and lets the table announce who Copycat copied.
         return AbilityTriggeredEvent(
             responsible_racer_idx=owner.idx,
             source=self.name,

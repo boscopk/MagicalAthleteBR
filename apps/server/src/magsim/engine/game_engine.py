@@ -32,12 +32,17 @@ from magsim.core.events import (
     TripRecoveryEvent,
     TurnEndEvent,
     TurnStartEvent,
+    TwistCardEvent,
     WarpCmdEvent,
 )
 from magsim.core.mixins import (
     ExternalAbilityMixin,
     LifecycleManagedMixin,
+    PositionAuraMixin,
+    RollsWhileTrippedMixin,
     SetupPhaseMixin,
+    TurnEndHookMixin,
+    TurnSkipMixin,
 )
 from magsim.core.registry import (
     RACER_ABILITIES,
@@ -51,6 +56,7 @@ from magsim.core.interactive import (
     RollRequired,
     SubmittedRoll,
 )
+from magsim.engine.finale import start_second_race
 from magsim.engine.log_context import ContextFilter
 from magsim.engine.loop_detection import LoopDetector
 from magsim.engine.movement import (
@@ -65,6 +71,8 @@ from magsim.engine.roll import (
     handle_perform_main_roll,
     resolve_main_move,
 )
+from magsim.engine.starting_vp import assign_starting_vp, vp_relevant_racers
+from magsim.engine.twist import TWIST_HANDLERS
 from magsim.racers import get_ability_classes, get_all_racer_stats
 
 if TYPE_CHECKING:
@@ -116,6 +124,7 @@ class GameEngine:
 
     # Callback for external observers
     on_event_processed: Callable[[GameEngine, GameEvent], None] | None = None
+    on_die_rolled: Callable[[int, int], None] | None = None  # (roller_idx, value) for every die that counts
     verbose: bool = True
     _logger: logging.Logger = field(init=False, repr=False)
     _setup_completed: set[tuple[int, str]] = field(default_factory=set, init=False)
@@ -136,9 +145,27 @@ class GameEngine:
         if self.verbose:
             self._logger.addFilter(ContextFilter(self))
 
+        if self.state.rules.starting_vp and not self.state.race_active:
+            assign_starting_vp(self.state, self.rng)
+            if relevant := vp_relevant_racers(self.state.racers):
+                self.log_info(
+                    "Starting VP (earlier races, not counted as gained): "
+                    + ", ".join(f"{r.name} {r.starting_vp}" for r in relevant),
+                )
+
+        # The race starts once setup completes (continue_setup), which may first
+        # wait for interactive choices such as Egg's card pick.
+        self.setup_racers()
+
+    def setup_racers(self) -> None:
+        """Gives every active racer fresh abilities and runs their setup phase."""
+        self._setup_complete = False
+        self._setup_completed = set()
         for racer in self.get_active_racers():
             # 1. Initial Identity (e.g. "Egg", "Copycat")
             initial_core = self.instantiate_racer_abilities(racer.name)
+            for ab in initial_core:
+                ab.own = True
             self.replace_core_abilities(racer.idx, initial_core)
 
             _ = self.agents.setdefault(racer.idx, SmartAgent())
@@ -177,6 +204,7 @@ class GameEngine:
                     break
             if task is None:
                 self._setup_complete = True
+                self.resync_position_auras()
                 self.state.race_active = True
                 return True
 
@@ -198,18 +226,24 @@ class GameEngine:
             self.advance_turn()
 
     def run_turn(self):
-        self.start_turn()
-        while True:
-            progress = self.continue_turn()
-            if progress is TurnProgress.WAITING_FOR_ROLL:
-                if self.roll_broker.pending is not None:
-                    self.submit_pending_roll()
-                else:
-                    self.request_main_roll()
-                continue
-            if progress is TurnProgress.WAITING_FOR_DECISION:
-                raise RuntimeError("run_turn cannot pause; use start_turn/continue_turn")
-            return
+        # Unattended turn: dice are thrown inside the event, so nothing is rewound.
+        previous_auto_roll = self.roll_broker.auto_roll
+        self.roll_broker.auto_roll = lambda: self.rng.randint(1, 6)
+        try:
+            self.start_turn()
+            while True:
+                progress = self.continue_turn()
+                if progress is TurnProgress.WAITING_FOR_ROLL:
+                    if self.roll_broker.pending is not None:
+                        self.submit_pending_roll()
+                    else:
+                        self.request_main_roll()
+                    continue
+                if progress is TurnProgress.WAITING_FOR_DECISION:
+                    raise RuntimeError("run_turn cannot pause; use start_turn/continue_turn")
+                return
+        finally:
+            self.roll_broker.auto_roll = previous_auto_roll
 
     def start_turn(self) -> None:
         if self._turn_in_progress:
@@ -233,7 +267,8 @@ class GameEngine:
         self._turn_end_triggered = False
         self._main_roll_requested = False
 
-        # --- Pre-Turn Recording (for Heckler) ---
+        # Where the turn started, for powers that compare it at turn end (Heckler)
+        self.state.turn_start_position = racer.position
         self.push_event(
             PreTurnStartEvent(
                 responsible_racer_idx=None,
@@ -241,7 +276,7 @@ class GameEngine:
             ),
         )
 
-        if racer.tripped:
+        if racer.tripped and not self.rolls_while_tripped(cr):
             self.log_info(f"{racer.repr} recovers from Trip.")
             racer.tripped = False
             tripping_racers = racer.tripping_racers.copy()
@@ -437,8 +472,18 @@ class GameEngine:
         return hash((self.state.current_racer_idx, racer_states))
 
     def advance_turn(self):
+        if start_second_race(self):
+            return
         if not self.state.race_active:
             return
+
+        curr = self.state.current_racer_idx
+        # Rolled every turn, even when an override then replaces the skip.
+        skipped = sum(
+            mod.seats_to_skip(self, curr)
+            for mod in self.get_racer(curr).modifiers
+            if isinstance(mod, TurnSkipMixin)
+        )
 
         if self.state.next_turn_override is not None:
             next_idx = self.state.next_turn_override
@@ -449,9 +494,8 @@ class GameEngine:
             )
             return
 
-        curr = self.state.current_racer_idx
         n = len(self.state.racers)
-        next_idx = (curr + 1) % n
+        next_idx = (curr + 1 + skipped) % n
 
         start_search = next_idx
         while not self.state.racers[next_idx].active:
@@ -594,6 +638,21 @@ class GameEngine:
         if to_remove or to_add:
             self._rebuild_subscribers()
 
+    def resync_position_auras(self) -> None:
+        """Re-evaluates position-dependent abilities until stable (called before PostMove/PostWarp subscribers)."""
+        for _ in range(len(self.state.racers) + 1):
+            changed = False
+            for racer in self.state.racers:
+                for ability in list(racer.active_abilities):
+                    if (
+                        isinstance(ability, PositionAuraMixin)
+                        and any(a is ability for a in racer.active_abilities)
+                        and ability.resync(self, racer.idx)
+                    ):
+                        changed = True
+            if not changed:
+                return
+
     def publish_to_subscribers(self, event: GameEvent):
         if type(event) not in self.subscribers:
             return
@@ -620,7 +679,6 @@ class GameEngine:
                 | AbilityRollResultEvent()
                 | PreTurnStartEvent()
                 | TurnStartEvent()
-                | TurnEndEvent()
                 | PassingEvent()
                 | RollModificationWindowEvent()
                 | RollResultEvent()
@@ -628,6 +686,19 @@ class GameEngine:
                 | RacerEliminatedEvent()
             ):
                 self.publish_to_subscribers(event)
+            case TurnEndEvent():
+                self.publish_to_subscribers(event)
+                for racer in self.state.racers:
+                    for mod in list(racer.modifiers):
+                        if isinstance(mod, TurnEndHookMixin) and self.state.race_active:
+                            mod.on_turn_end(self)
+            case TwistCardEvent():
+                if self.state.race_active:
+                    TWIST_HANDLERS[event.card](
+                        self,
+                        event.triggering_idx,
+                        event.effect_phase,
+                    )
             case TripCmdEvent():
                 handle_trip_cmd(self, event)
             case MoveCmdEvent():
@@ -698,28 +769,45 @@ class GameEngine:
                 if is_active(r) and r.position == tile_idx and r.idx != except_racer_idx
             ]
 
+    def rolls_while_tripped(self, racer_idx: int) -> bool:
+        return any(
+            isinstance(a, RollsWhileTrippedMixin)
+            for a in self.get_racer(racer_idx).active_abilities
+        )
+
+    def can_replace_main_roll(self, racer_idx: int) -> bool:
+        """Whether the racer may still trade its main roll for a power (once per turn)."""
+        racer = self.get_racer(racer_idx)
+        return not (
+            racer.tripped or racer.main_move_consumed or racer.roll_override is not None
+        )
+
     def skip_main_move(
         self,
         *,
         responsible_racer_idx: int,
         source: Source,
         skipped_racer_idx: int,
+        traded: bool = False,
     ) -> None:
         """
         Marks the racer's main move as consumed and emits a notification event.
+        `traded` means the racer swaps the move for another action instead of losing it.
         Does nothing if the move was already consumed.
         """
         racer = self.get_racer(skipped_racer_idx)
         if not racer.main_move_consumed:
             racer.main_move_consumed = True
-            self.log_info(
-                f"{racer.repr} has their main move skipped (Source: {source}).",
-            )
+            if not traded:
+                self.log_info(
+                    f"{racer.repr} has their main move skipped (Source: {source}).",
+                )
             self.push_event(
                 MainMoveSkippedEvent(
                     responsible_racer_idx=responsible_racer_idx,
                     source=source,
                     target_racer_idx=skipped_racer_idx,
+                    kind="traded" if traded else "lost",
                 ),
             )
 
@@ -759,23 +847,45 @@ class GameEngine:
     ) -> None:
         """
         Updates the racer's Intrinsic (Identity) abilities.
-        Preserves any ability that inherits from ExternalAbilityMixin.
+        Preserves any ability that inherits from ExternalAbilityMixin or was granted.
+        When a granted power swaps the core, the racer's own ability is preserved too.
         """
         racer = self.get_racer(racer_idx)
 
         # 1. Keep the buffs (The ones that opt-in to being External)
-        external_abilities = [
-            ab for ab in racer.active_abilities if isinstance(ab, ExternalAbilityMixin)
+        swapped_by_granted = any(ab.granted for ab in new_core_instances)
+        kept_abilities = [
+            ab
+            for ab in racer.active_abilities
+            if isinstance(ab, ExternalAbilityMixin)
+            or ab.granted
+            or (
+                ab.own
+                and swapped_by_granted
+                and not any(ab.matches_identity(new) for new in new_core_instances)
+            )
         ]
 
         # 2. Combine with new identity
-        final_list = external_abilities + new_core_instances
+        final_list = kept_abilities + [
+            ab
+            for ab in new_core_instances
+            if not any(ab is kept for kept in kept_abilities)
+        ]
 
         # 3. Reconcile
         self._update_abilities(racer_idx, final_list)
 
-    def grant_ability(self, target_idx: int, ability_instance: Ability) -> None:
-        """Adds an external ability instance."""
+    def grant_ability(
+        self,
+        target_idx: int,
+        ability_instance: Ability,
+        *,
+        persistent: bool = False,
+    ) -> None:
+        """Adds an external ability instance. Persistent grants survive core swaps."""
+        if persistent:
+            ability_instance.granted = True
         racer = self.get_racer(target_idx)
         new_list = [*racer.active_abilities, ability_instance]
         self._update_abilities(target_idx, new_list)

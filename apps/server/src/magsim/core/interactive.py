@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, override
 from uuid import uuid4
@@ -63,6 +64,11 @@ class PendingRoll:
 @dataclass(slots=True)
 class RollBroker:
     pending: PendingRoll | None = None
+    # Earlier throws of the event being resolved (e.g. a rejected die thrown again).
+    completed: dict[tuple[Any, ...], PendingRoll] = field(default_factory=dict)
+    # Set for unattended play (simulations, tests): dice are thrown on the spot
+    # instead of pausing the event for the table.
+    auto_roll: Callable[[], int] | None = None
 
     def request(
         self,
@@ -72,7 +78,27 @@ class RollBroker:
         participants: tuple[int, ...],
         ability_name: str | None = None,
     ) -> CompletedRoll:
-        if self.pending is None:
+        if key in self.completed:
+            return self._completed_roll(self.completed[key])
+        if self.auto_roll is not None and self.pending is None:
+            roll = PendingRoll(
+                id=uuid4().hex,
+                key=key,
+                kind=kind,
+                ability_name=ability_name,
+                participants=participants,
+                values=[self.auto_roll() for _ in participants],
+            )
+            self.completed[key] = roll
+            return self._completed_roll(roll)
+        pending = self.pending
+        if pending is not None and pending.key != key:
+            if not pending.complete:
+                raise RuntimeError("a different roll session is already pending")
+            # The event asks for another throw after a finished one.
+            self.completed[pending.key] = pending
+            pending = self.pending = None
+        if pending is None:
             self.pending = PendingRoll(
                 id=uuid4().hex,
                 key=key,
@@ -81,18 +107,18 @@ class RollBroker:
                 participants=participants,
             )
             raise RollRequired
-
-        pending = self.pending
-        if pending.key != key:
-            raise RuntimeError("a different roll session is already pending")
         if not pending.complete:
             raise RollRequired
+        return self._completed_roll(pending)
+
+    @staticmethod
+    def _completed_roll(roll: PendingRoll) -> CompletedRoll:
         return CompletedRoll(
-            id=pending.id,
-            kind=pending.kind,
-            ability_name=pending.ability_name,
-            participants=pending.participants,
-            values=tuple(pending.values),
+            id=roll.id,
+            kind=roll.kind,
+            ability_name=roll.ability_name,
+            participants=roll.participants,
+            values=tuple(roll.values),
         )
 
     def submit(self, value: int) -> SubmittedRoll:
@@ -113,6 +139,7 @@ class RollBroker:
         )
 
     def commit(self) -> None:
+        self.completed.clear()
         if self.pending is not None and self.pending.complete:
             self.pending = None
 

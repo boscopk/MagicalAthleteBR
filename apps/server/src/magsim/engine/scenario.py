@@ -40,13 +40,7 @@ class RacerConfig:
                 msg = f"Racer '{self.name}' not found in RACER_ABILITIES."
                 raise ValueError(msg)
 
-            defaults = RACER_ABILITIES[self.name]
-
-            if not defaults:
-                msg = f"Racer '{self.name}' has no default abilities defined."
-                raise ValueError(msg)
-
-            self.abilities = defaults.copy()
+            self.abilities = RACER_ABILITIES[self.name].copy()
 
 
 @dataclass
@@ -63,7 +57,6 @@ class GameScenario:
     defer_setup: bool = False
 
     # These are set in __post_init__
-    state: GameState = field(init=False)
     engine: GameEngine = field(init=False)
     mock_rng: MagicMock | None = field(init=False, default=None)
 
@@ -100,11 +93,11 @@ class GameScenario:
         )
         rules = self.rules if self.rules is not None else GameRules()
 
-        self.state = GameState(racers, board=board, rules=rules)
+        state = GameState(racers, board=board, rules=rules)
 
         engine_id = next(ENGINE_ID_COUNTER)
         self.engine = GameEngine(
-            self.state,
+            state,
             rng,
             log_context=LogContext(
                 engine_id=engine_id,
@@ -114,6 +107,11 @@ class GameScenario:
             agents=agents,
             defer_setup=self.defer_setup,
         )
+
+    @property
+    def state(self) -> GameState:
+        # The engine swaps in a restored copy when it rewinds an interactive step.
+        return self.engine.state
 
     def set_dice_rolls(self, rolls: list[int]):
         if self.mock_rng is None:

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self, override
 
+from magsim.ai.evaluation import keeps_roll_for_draw
 from magsim.core.abilities import Ability
 from magsim.core.agent import (
     SelectionDecisionContext,
@@ -15,7 +16,7 @@ from magsim.core.events import (
     TurnStartEvent,
     WarpData,
 )
-from magsim.core.state import ActiveRacerState, is_active
+from magsim.core.state import ActiveRacerState
 from magsim.engine.movement import push_simultaneous_warp
 from magsim.racers import get_all_racer_stats
 
@@ -41,8 +42,7 @@ class FlipFlopSwap(Ability, SelectionDecisionMixin[ActiveRacerState]):
         if (
             not isinstance(event, TurnStartEvent)
             or event.target_racer_idx != owner.idx
-            or owner.tripped
-            or owner.main_move_consumed
+            or not engine.can_replace_main_roll(owner.idx)
         ):
             return "skip_trigger"
 
@@ -87,6 +87,7 @@ class FlipFlopSwap(Ability, SelectionDecisionMixin[ActiveRacerState]):
             responsible_racer_idx=owner.idx,
             source=self.name,
             skipped_racer_idx=owner.idx,
+            traded=True,
         )
 
         return "skip_trigger"
@@ -119,6 +120,9 @@ class FlipFlopSwap(Ability, SelectionDecisionMixin[ActiveRacerState]):
         ctx: SelectionDecisionContext[Self, ActiveRacerState],
     ) -> ActiveRacerState | None:
         if (me := engine.get_active_racer(ctx.source_racer_idx)) is None:
+            return None
+
+        if all(keeps_roll_for_draw(engine, me, r.position) for r in ctx.options):
             return None
 
         # 1. WIN NOW: If we can finish by rolling, do it.

@@ -22,6 +22,7 @@ from magsim.core.mixins import LifecycleManagedMixin
 from magsim.core.state import ActiveRacerState
 from magsim.core.types import RacerName, RacerStat
 from magsim.engine.movement import push_move
+from magsim.engine.roll import thrown_die
 from magsim.racers import get_all_racer_stats
 
 if TYPE_CHECKING:
@@ -144,6 +145,11 @@ class DuelistAbility(
             )
             return "skip_trigger"
 
+        # Lock before rolling: a Party Pooper reroll move resolves synchronously and
+        # would otherwise re-enter this duel check.
+        if engine.current_processing_event is not None:
+            engine.current_processing_event.locked_abilities.add(self.name)
+
         # 3. Execute Duel
         engine.log_info(
             f"{owner.repr} challenges {target.repr} to a {self.name}!",
@@ -154,13 +160,16 @@ class DuelistAbility(
             if engine.current_processing_event is not None
             else engine.state.serial
         )
-        completed_roll = engine.request_roll_sequence(
-            key=("duel", scheduled_serial, owner.idx, target.idx),
-            kind="ABILITY_ROLL",
-            participants=(owner.idx, target.idx),
-            ability_name=self.name,
+        # Each duelist throws their own die, under the same dice powers as any roll
+        # (Party Pooper rerolls sixes in a duel too).
+        duel_key = ("duel", scheduled_serial, owner.idx, target.idx)
+        owner_roll, owner_throw = thrown_die(
+            engine, owner.idx, key=(*duel_key, "owner"), kind="ABILITY_ROLL", ability_name=self.name,
         )
-        owner_roll, target_roll = completed_roll.values
+        target_roll, target_throw = thrown_die(
+            engine, target.idx, key=(*duel_key, "target"), kind="ABILITY_ROLL", ability_name=self.name,
+        )
+        session = owner_throw or target_throw
         winner = owner if owner_roll >= target_roll else target
         engine.log_info(
             f"{self.name}: {owner.repr} rolls a {owner_roll}, {target.repr} rolls a {target_roll} - {winner.repr} wins!",
@@ -172,9 +181,9 @@ class DuelistAbility(
                 source=self.name,
                 phase=phase,
                 participant_racer_indices=(owner.idx, target.idx),
-                values=completed_roll.values,
+                values=(owner_roll, target_roll),
                 winner_racer_idx=winner.idx,
-                roll_session_id=completed_roll.id,
+                roll_session_id=session.id if session is not None else None,
             ),
         )
 
@@ -187,10 +196,6 @@ class DuelistAbility(
             responsible_racer_idx=owner.idx,
             emit_ability_triggered="immediately",
         )
-
-        # 4. Add lock on event
-        if engine.current_processing_event is not None:
-            engine.current_processing_event.locked_abilities.add(self.name)
 
         return "skip_trigger"
 

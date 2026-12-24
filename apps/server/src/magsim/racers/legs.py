@@ -7,6 +7,7 @@ from magsim.ai.evaluation import (
     get_benefit_at,
     get_current_modifiers,
     get_hazard_at,
+    keeps_roll_for_draw,
 )
 from magsim.core.abilities import Ability
 from magsim.core.agent import (
@@ -48,7 +49,7 @@ class LegsMoveAbility(Ability, BooleanDecisionMixin):
         if (
             not isinstance(event, TurnStartEvent)
             or event.target_racer_idx != owner.idx
-            or owner.main_move_consumed
+            or not engine.can_replace_main_roll(owner.idx)
         ):
             return "skip_trigger"
 
@@ -92,6 +93,8 @@ class LegsMoveAbility(Ability, BooleanDecisionMixin):
         mods = get_current_modifiers(engine, me.idx)
         target = me.position + JOG_DISTANCE + mods
 
+        if keeps_roll_for_draw(engine, me, target):
+            return False
         if benefit := get_benefit_at(engine, target):
             engine.log_info(f"{me.repr} jogs to {benefit} using {self.name}!")
             return True

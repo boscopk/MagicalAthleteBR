@@ -23,6 +23,7 @@ from magsim.core.events import (
 from magsim.core.mixins import (
     DestinationCalculatorMixin,
     MovementValidatorMixin,
+    StoppedOnHookMixin,
 )
 from magsim.core.state import is_active
 from magsim.engine.flow import check_finish
@@ -152,12 +153,20 @@ def _process_passing_and_logs(
                             phase=evt.phase,
                             source=evt.source,
                             tile_idx=current,
+                            is_main=evt.is_main,
                         ),
                     )
             current += step
             # Safety break
             if (step > 0 and current > end_tile) or (step < 0 and current < end_tile):
                 break
+
+
+def _trigger_stopped_on(engine: GameEngine, mover_idx: int, tile: int) -> None:
+    for other in engine.get_racers_at_position(tile, except_racer_idx=mover_idx):
+        for mod in list(other.modifiers):
+            if isinstance(mod, StoppedOnHookMixin):
+                mod.on_stopped_on(mover_idx, engine)
 
 
 def _finalize_committed_move(
@@ -181,14 +190,25 @@ def _finalize_committed_move(
         engine.on_event_processed(engine, post_move_event)
 
     # 2. Check Finish / Race End
-    if check_finish(engine, racer) and not engine.state.race_active:
+    if check_finish(engine, racer) and (
+        not engine.state.race_active or racer.eliminated
+    ):
         return
 
     # 3. Subscribers (Abilities) - Only if race is active
+    _trigger_stopped_on(engine, evt.target_racer_idx, end_tile)
+    engine.resync_position_auras()
     engine.publish_to_subscribers(post_move_event)
 
-    # 4. Landing Effects - Only if racer is still on board (didn't finish)
+    # 4. Twist and landing effects - Only if racer is still on board (didn't finish)
     if not racer.finished:
+        engine.state.board.draw_twist_on_crossing(
+            start_tile,
+            end_tile,
+            engine,
+            evt.target_racer_idx,
+            evt.phase,
+        )
         engine.state.board.trigger_on_land(
             end_tile,
             evt.target_racer_idx,
@@ -309,12 +329,14 @@ def _resolve_warp_destination(
     engine: GameEngine,
     *,
     event: WarpCmdEvent,
+    departing_owners: frozenset[int] = frozenset(),
 ) -> int:
     resolved = engine.state.board.resolve_position(
         event.target_tile,
         event.target_racer_idx,
         engine,
         event=event,
+        departing_owners=departing_owners,
     )
     if resolved < 0:
         engine.log_info(
@@ -348,10 +370,14 @@ def _finalize_committed_warp(
         engine.on_event_processed(engine, post_warp_event)
 
     # 2. Check Finish / Race End
-    if check_finish(engine, racer) and not engine.state.race_active:
+    if check_finish(engine, racer) and (
+        not engine.state.race_active or racer.eliminated
+    ):
         return
 
     # 3. Subscribers
+    _trigger_stopped_on(engine, event.target_racer_idx, end_tile)
+    engine.resync_position_auras()
     engine.publish_to_subscribers(post_warp_event)
 
     # 4. Landing Effects
@@ -361,6 +387,7 @@ def _finalize_committed_warp(
             event.target_racer_idx,
             event.phase,
             engine,
+            arrived_by=event.source,
         )
 
 
@@ -414,6 +441,13 @@ def handle_simultaneous_warp_cmd(engine: GameEngine, evt: SimultaneousWarpCmdEve
     # We store the plan as: (original_warp_event, start_tile, resolved_end_tile)
     # We create temporary "single" WarpCmdEvents to reuse your existing helpers easily.
     planned_warps: list[tuple[WarpCmdEvent, int, int]] = []
+    # Racers that leave their tile in this warp take their space modifiers with them (swaps)
+    departing = frozenset(
+        warp.warping_racer_idx
+        for warp in evt.warps
+        if is_active(racer := engine.get_racer(warp.warping_racer_idx))
+        and racer.position != warp.target_tile
+    )
 
     for warp in evt.warps:
         racer = engine.get_racer(warp.warping_racer_idx)
@@ -448,7 +482,11 @@ def handle_simultaneous_warp_cmd(engine: GameEngine, evt: SimultaneousWarpCmdEve
         )
 
         # 2. Resolve destination
-        resolved = _resolve_warp_destination(engine, event=single_warp_evt)
+        resolved = _resolve_warp_destination(
+            engine,
+            event=single_warp_evt,
+            departing_owners=departing - {warp.warping_racer_idx},
+        )
 
         # If resolution results in no movement (e.g. bounce back to start), skip
         if resolved == start:

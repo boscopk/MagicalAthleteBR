@@ -370,6 +370,7 @@ class MagsimGameEngine:
         scenario.engine.verbose = False
         scenario.state.previous_winners = tuple(ATHLETE_BY_ID[athlete_id].engine_name
                                                for athlete_id in state.race_winner_ids)
+        scenario.state.racer_pool = frozenset(card.engine_name for card in ATHLETE_CATALOG)
         scenario.engine.continue_setup()
         pending = self._pending_decision(state, scenario.engine, owners, athletes)
         return replace(

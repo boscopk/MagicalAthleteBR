@@ -20,7 +20,7 @@ from magsim.core.events import (
     Phase,
     PostMoveEvent,
 )
-from magsim.core.mixins import DestinationCalculatorMixin
+from magsim.core.mixins import DestinationCalculatorMixin, PositionRemapMixin
 from magsim.core.modifiers import RacerModifier
 from magsim.engine.abilities import (
     add_racer_modifier,
@@ -29,18 +29,31 @@ from magsim.engine.abilities import (
 from magsim.engine.movement import push_move
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from magsim.core.agent import Agent
     from magsim.core.state import ActiveRacerState
     from magsim.core.types import AbilityName, ModifierName
     from magsim.engine.game_engine import GameEngine
 
 
+RIDE_SOURCE: AbilityName = "SuckerfishRide"
+
+
 @dataclass(eq=False)
-class SuckerfishTargetModifier(RacerModifier, DestinationCalculatorMixin):
+class SuckerfishTargetModifier(
+    RacerModifier,
+    DestinationCalculatorMixin,
+    PositionRemapMixin,
+):
     name: AbilityName | ModifierName = "SuckerfishTarget"
     priority: int = 0  # High priority to ensure exact landing
     target_tile: int = 0
     followed_racer_idx: int | None = None
+
+    @override
+    def remap_positions(self, remap: Callable[[int], int]) -> None:
+        self.target_tile = remap(self.target_tile)
 
     @override
     def calculate_destination(
@@ -51,6 +64,11 @@ class SuckerfishTargetModifier(RacerModifier, DestinationCalculatorMixin):
         distance: int,
         move_cmd_event: MoveCmdEvent,
     ) -> tuple[int, list[AbilityTriggeredEvent]]:
+        # Only the ride itself lands on the target; another move that arrives first (a trample)
+        # moves normally and leaves the target for the ride.
+        if move_cmd_event.source != RIDE_SOURCE:
+            return start_tile + distance, []
+
         # We force the destination to be the specific tile we want.
         # This overrides normal distance math, but ensures we hit the target
         # even if other modifiers tried to mess with us.
@@ -161,11 +179,13 @@ class SuckerfishRide(Ability, BooleanDecisionMixin):
 
         dest = ctx.event.end_tile
         dist = dest - me.position
-        
+
         # 0. If the driver just finished, always follow to claim 2nd place
         if not driver.active:
             if dist > 0:
-                engine.log_info(f"{me.repr} follows {driver.repr} across the finish line!")
+                engine.log_info(
+                    f"{me.repr} follows {driver.repr} across the finish line!",
+                )
                 return True
             return False
 
@@ -176,12 +196,19 @@ class SuckerfishRide(Ability, BooleanDecisionMixin):
             "ThirdWheelJoin",
             "SisyphusCurse",
             "HugeBabyPush",
+            "DivaSwap",
+            "TailWarp",
+            "SoulmateWarp",
         }
 
         # Define Good Abilities (Drivers to prefer)
         GOOD_DRIVER_ABILITIES: set[AbilityName] = {
             "ScoochStep",
-            "RomanticMove"
+            "RomanticMove",
+            "PenguinTummyTime",
+            "NemesisGrudgeMatch",
+            "HecklerHeckle",
+            "DicemongerDeal",
         }
 
         driver_abilities = driver.abilities
@@ -213,7 +240,6 @@ class SuckerfishRide(Ability, BooleanDecisionMixin):
         # 5. Small safe rides (1–3): chain logic and local options
         def moves_before_me(r_idx: int) -> bool:
             return is_turn_between(driver.idx, me.idx, r_idx)
-        
 
         # 5a. Destination chain: highest priority among small safe rides
         for r in engine.get_racers_at_position(dest, except_racer_idx=me.idx):
@@ -234,4 +260,3 @@ class SuckerfishRide(Ability, BooleanDecisionMixin):
 
         # 5c. No chain and no better local options: just take the small, safe ride
         return True
-
