@@ -906,7 +906,7 @@ export default function App() {
               <small>{player.id === playerId ? t("common.you") : player.isBot ? t("lobby.botSeat") : player.connected ? t("lobby.connected") : t("lobby.offline")}</small>
               {isHost && player.id !== playerId && <button className="seat-kick" disabled={status !== "connected"} onClick={() => send({ type: "KICK_PLAYER", targetPlayerId: player.id })}>{t("lobby.kick")}</button>}
             </div>)}
-            {Array.from({ length: Math.max(0, 4 - game!.players.length) }).map((_, index) => <div className="seat empty" key={index}><span>+</span><strong>{t("lobby.emptySeat")}</strong><small>{t("lobby.shareRoomCode")}</small></div>)}
+            {Array.from({ length: Math.max(0, 6 - game!.players.length) }).map((_, index) => <div className="seat empty" key={index}><span>+</span><strong>{t("lobby.emptySeat")}</strong><small>{t("lobby.shareRoomCode")}</small></div>)}
           </div>
           {isHost && <div className="lobby-actions">
             <button className="command secondary" disabled={status !== "connected" || game!.players.length >= 6} onClick={() => send({ type: "ADD_BOT" })}>{t("lobby.addBot")}</button>

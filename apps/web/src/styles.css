@@ -55,7 +55,7 @@ input:focus { border-color: #287fc2; box-shadow: 0 0 0 3px rgba(40,127,194,.18);
 .stage-title h2, .race-heading h2 { margin: 0; font-family: Impact, "Arial Black", sans-serif; font-size: 2.3rem; line-height: 1; }
 .stage-title > p { color: #716b62; }
 .lobby-stage { display: grid; min-height: calc(100vh - 160px); place-items: center; align-content: center; gap: 34px; }
-.lobby-players { display: grid; width: min(900px, 100%); grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.lobby-players { display: grid; width: min(900px, 100%); grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .seat { display: grid; min-height: 150px; padding: 16px; grid-template-columns: auto 1fr; gap: 12px; align-content: center; border: 4px solid #151515; border-radius: 6px; box-shadow: 6px 6px 0 #151515; background: white; }
 .seat > span { display: grid; width: 38px; height: 38px; grid-row: span 2; place-items: center; border: 3px solid #151515; border-radius: 50%; font-weight: 900; }
 .seat strong { font-size: 1.1rem; overflow-wrap: anywhere; }

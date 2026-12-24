@@ -15,11 +15,13 @@ from magsim.core.events import (
     AbilityTriggeredEvent,
     AbilityTriggeredEventOrSkipped,
     GameEvent,
+    Phase,
     RacerFinishedEvent,
     TurnStartEvent,
 )
+from magsim.core.mixins import LifecycleManagedMixin
 from magsim.core.state import ActiveRacerState, is_active
-from magsim.engine.flow import mark_finished
+from magsim.engine.flow import end_race, mark_finished
 from magsim.racers import get_all_racer_stats
 
 if TYPE_CHECKING:
@@ -28,7 +30,7 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class AbilityMastermindPredict(Ability, SelectionDecisionMixin[ActiveRacerState]):
+class AbilityMastermindPredict(Ability, SelectionDecisionMixin[ActiveRacerState], LifecycleManagedMixin):
     name: AbilityName = "MastermindPredict"
     triggers: tuple[type[GameEvent], ...] = (TurnStartEvent, RacerFinishedEvent)
 
@@ -61,7 +63,8 @@ class AbilityMastermindPredict(Ability, SelectionDecisionMixin[ActiveRacerState]
                     event=event,
                     game_state=engine.state,
                     source_racer_idx=owner.idx,
-                    options=engine.get_active_racers(except_racer_idx=owner.idx),
+                    # The card allows predicting myself, for both the 1st and 2nd place awards.
+                    options=engine.get_active_racers(),
                 ),
             )
 
@@ -130,6 +133,36 @@ class AbilityMastermindPredict(Ability, SelectionDecisionMixin[ActiveRacerState]
                     mark_finished(engine, owner, 2)
 
         return "skip_trigger"
+
+    @override
+    def on_gain(self, engine: GameEngine, owner_idx: int) -> None:
+        return
+
+    @override
+    def on_loss(self, engine: GameEngine, owner_idx: int) -> None:
+        """Finishing strips my abilities before my RacerFinishedEvent is handled, so a
+        correct prediction of myself is paid out here: I win and also take 2nd."""
+        owner = engine.get_racer(owner_idx)
+        if (
+            self.prediction is None
+            or self.prediction.idx != owner_idx
+            or owner.finish_position != 1
+            or not engine.state.race_active
+        ):
+            return
+        rewards = engine.state.rules.winner_vp
+        if len(rewards) >= 2:
+            owner.victory_points += rewards[1]
+        engine.log_info(f"{owner.repr} predicted themself and takes both 1st and 2nd place!")
+        engine.push_event(
+            AbilityTriggeredEvent(
+                responsible_racer_idx=owner_idx,
+                source=self.name,
+                phase=Phase.REACTION,
+                target_racer_idx=owner_idx,
+            ),
+        )
+        end_race(engine)
 
     @override
     def get_baseline_selection_decision(

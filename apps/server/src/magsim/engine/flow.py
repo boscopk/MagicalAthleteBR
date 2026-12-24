@@ -106,6 +106,10 @@ def check_race_over_condition(engine: GameEngine) -> None:
     Also handles 'Sole Survivor' rule: if only 1 active racer remains,
     they auto-finish.
     """
+    # A power (e.g. Mastermind) may already have ended the race.
+    if not engine.state.race_active:
+        return
+
     # 1. Standard Condition
     count = sum(1 for r in engine.state.racers if r.finished)
     if count >= 2:
