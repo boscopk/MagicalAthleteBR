@@ -158,6 +158,12 @@ class GameState:
     previous_winners: tuple[RacerName, ...] = ()
     # Racers that draws (Egg, Twin, ...) may pick from; None means every racer.
     racer_pool: frozenset[RacerName] | None = None
+    # Racer idx -> idx of the seat whose agent controls it (Switcharoo trades
+    # these). A racer missing from the map is controlled by its own seat.
+    controllers: dict[int, int] = field(default_factory=dict)
+
+    def controller_of(self, racer_idx: int) -> int:
+        return self.controllers.get(racer_idx, racer_idx)
 
     @property
     def unavailable_racers(self) -> frozenset[RacerName]:

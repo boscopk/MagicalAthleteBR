@@ -34,6 +34,8 @@ ONLINE_RULE_DIFFERENCES = {
         "online: Twin copies the real previous winners, not simulated races",
     "test_twin.py::test_twin_copied_racer_removed_from_pool":
         "online: Twin copies the real previous winners, not simulated races",
+    "test_streaker.py::test_streaker_ignores_passes_during_non_main_move":
+        "printed card: Streaker scores when passing racers on any move, not only the main move",
 }
 
 

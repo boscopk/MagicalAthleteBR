@@ -136,6 +136,8 @@ def _process_passing_and_logs(
         f"{move_prefix}: {racer.repr} {start_tile}->{end_tile} ({evt.source})",
     )
 
+    # Every pass from this one move shares the id (Streaker scores once per move).
+    move_id = engine.state.serial
     if evt.distance != 0:
         step = 1 if evt.distance > 0 else -1
         current = start_tile + step
@@ -154,6 +156,7 @@ def _process_passing_and_logs(
                             source=evt.source,
                             tile_idx=current,
                             is_main=evt.is_main,
+                            move_id=move_id,
                         ),
                     )
             current += step

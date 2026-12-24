@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Self, override
 
+from magsim.core.agent import BooleanDecisionMixin, DecisionContext
 from magsim.core.events import MoveData, Phase, TwistCardEvent, WarpData
 from magsim.core.mixins import (
     FixedDieMixin,
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 
     from magsim.core.events import AbilityTriggeredEvent, MoveDistanceQuery
     from magsim.core.state import ActiveRacerState
-    from magsim.core.types import AbilityName, ModifierName, TwistName
+    from magsim.core.types import AbilityName, ModifierName, RacerName, TwistName
     from magsim.engine.game_engine import GameEngine
 
 ROAST_CHICKEN_DISTANCE = 7
@@ -39,6 +40,7 @@ CONVEYOR_BELT_TILE = 1
 CONVEYOR_BELT_BONUS = 3
 SCRYING_POOL_LIMIT = 6
 FANS_CARD: TwistName = "Fans Demand Chaos"
+SWAP_MEET: TwistName = "Swap Meet"
 
 type TwistHandler = Callable[[GameEngine, int, Phase], None]
 
@@ -411,6 +413,67 @@ def season_finale(engine: GameEngine, _triggering_idx: int, _phase: Phase) -> No
     engine.state.finale_pending = True
 
 
+@dataclass
+class SwapMeetOffer(BooleanDecisionMixin):
+    """The racer card a player drew at the Swap Meet: race with it instead?"""
+
+    drawn_racer: RacerName
+    name: str = "SwapMeet"
+
+    @override
+    def get_auto_boolean_decision(self, engine: GameEngine, ctx: DecisionContext[Self]) -> bool:
+        from magsim.racers import get_all_racer_stats  # noqa: PLC0415
+
+        stats = get_all_racer_stats(engine.log_error)
+        current = engine.get_racer(ctx.source_racer_idx).name
+        drawn = stats.get(self.drawn_racer)
+        mine = stats.get(current)
+        return drawn is not None and mine is not None and drawn.winrate > mine.winrate
+
+    @override
+    def get_baseline_boolean_decision(self, engine: GameEngine, ctx: DecisionContext[Self]) -> bool:
+        return False
+
+
+def swap_meet(engine: GameEngine, triggering_idx: int, _phase: Phase) -> None:
+    """Every racer's player draws a racer card and may race with it instead.
+
+    The new racer keeps the space and the player's points; its before-the-race
+    powers do not happen, since the race is already running.
+    """
+    engine.log_info("Swap Meet: every player draws a new racer and may swap.")
+    racers = engine.get_active_racers()
+    count = len(engine.state.racers)
+    ordered = sorted(racers, key=lambda r: (r.idx - triggering_idx) % count)
+    for racer in ordered:
+        if not racer.active:
+            continue
+        drawn = engine.draw_racers(k=1)
+        if not drawn:
+            return
+        offer = SwapMeetOffer(drawn_racer=drawn[0].racer_name)
+        agent = engine.get_agent(racer.idx)
+        ctx = DecisionContext[SwapMeetOffer](
+            source=offer,
+            event=None,
+            game_state=engine.state,
+            source_racer_idx=racer.idx,
+        )
+        if not agent.make_boolean_decision(engine, ctx):
+            engine.log_info(f"{racer.repr} keeps racing and discards {offer.drawn_racer}.")
+            continue
+        old_name = racer.name
+        engine.clear_all_abilities(racer.idx)
+        racer.name = offer.drawn_racer
+        engine.state.remove_racers([old_name])
+        engine.replace_core_abilities(
+            racer.idx,
+            engine.instantiate_racer_abilities(offer.drawn_racer),
+        )
+        engine.log_info(f"Swap Meet: {old_name} is swapped out for {racer.repr}.")
+    engine.resync_position_auras()
+
+
 TWIST_HANDLERS: dict[TwistName, TwistHandler] = {
     "Roast Chicken": roast_chicken,
     "Time Imp": time_imp,
@@ -423,6 +486,7 @@ TWIST_HANDLERS: dict[TwistName, TwistHandler] = {
     "Alchemy Lab": alchemy_lab,
     "Mirror World": mirror_world,
     "Season Finale": season_finale,
+    SWAP_MEET: swap_meet,
     FANS_CARD: fans_demand_chaos,
 }
 TWIST_DECK: tuple[TwistName, ...] = tuple(TWIST_HANDLERS)

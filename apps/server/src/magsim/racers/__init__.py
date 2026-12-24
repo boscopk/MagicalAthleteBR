@@ -89,6 +89,7 @@ def _import_modules() -> None:
         streaker,
         stunner,
         suckerfish,
+        switcharoo,
         tail,
         the_hose,
         third_wheel,

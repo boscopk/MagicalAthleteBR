@@ -212,7 +212,7 @@ class GameEngine:
             snapshot = self._transaction_snapshot()
             self._rewind_interactions()
             try:
-                ability.on_setup(self, self.get_active_racer(racer_idx), self.agents[racer_idx])
+                ability.on_setup(self, self.get_active_racer(racer_idx), self.get_agent(racer_idx))
             except DecisionRequired:
                 self._restore_transaction(snapshot)
                 return False
@@ -727,7 +727,7 @@ class GameEngine:
 
     # -- Getters --
     def get_agent(self, racer_idx: int) -> Agent:
-        return self.agents[racer_idx]
+        return self.agents[self.state.controller_of(racer_idx)]
 
     def get_racer(self, idx: int) -> RacerState:
         return self.state.racers[idx]

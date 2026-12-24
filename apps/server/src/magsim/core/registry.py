@@ -72,6 +72,7 @@ RACER_ABILITIES: dict[RacerName, set[AbilityName]] = {
     "Stickler": {"SticklerStrictFinishManager"},
     "Streaker": {"StreakerPass"},
     "Suckerfish": {"SuckerfishRide"},
+    "Switcharoo": {"SwitcharooTrade"},
     "Tail": {"TailWarp"},
     "TheHose": {"TheHosePowerWash"},
     "ThirdWheel": {"ThirdWheelJoin"},

@@ -360,6 +360,12 @@
         "avg_vp": 1.696
     },
     {
+        "racer_name": "Switcharoo",
+        "speed": 3.6,
+        "winrate": 0.13,
+        "avg_vp": 1.0
+    },
+    {
         "racer_name": "Gunk",
         "speed": 3.255,
         "winrate": 0.175,

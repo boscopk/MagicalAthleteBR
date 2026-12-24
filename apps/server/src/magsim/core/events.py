@@ -317,6 +317,7 @@ class PassingEvent(GameEvent):
     tile_idx: int
     phase: Phase
     is_main: bool = False
+    move_id: int | None = None  # shared by every pass of the same move
 
     @property
     def passing_racer_idx(self) -> int:

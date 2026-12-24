@@ -179,6 +179,7 @@ RACER_PALETTES: dict[RacerName, RacerPalette] = {
         "#6FBFF8",
     ),  # Yellow, Yellow, Sky Blue
     "Stunner": RacerPalette("#EA7332", "#D42F1E", "#5FAE6D"),  # Orange, Red, Green
+    "Switcharoo": RacerPalette("#E08A3C", "#4F7FC2", "#F4DB4E"),  # Orange, Blue, Yellow
     "Suckerfish": RacerPalette(
         "#808000",
         "#FF4500",

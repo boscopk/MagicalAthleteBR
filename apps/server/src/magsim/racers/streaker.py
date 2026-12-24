@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, override
 
 from magsim.core.abilities import Ability
@@ -23,7 +23,8 @@ if TYPE_CHECKING:
 class StreakerPass(Ability):
     name: AbilityName = "StreakerPass"
     triggers: tuple[type[GameEvent], ...] = (PassingEvent, TurnStartEvent)
-    scored_this_turn: bool = False
+    # Card: "When I pass any racers, I get 1 point." Any move counts, once per move.
+    scored_moves: set[int] = field(default_factory=set)
 
     @override
     def execute(
@@ -34,17 +35,17 @@ class StreakerPass(Ability):
         agent: Agent,
     ) -> AbilityTriggeredEventOrSkipped:
         if isinstance(event, TurnStartEvent):
-            self.scored_this_turn = False
+            self.scored_moves.clear()
             return "skip_trigger"
 
         if (
             not isinstance(event, PassingEvent)
-            or not event.is_main
             or event.passing_racer_idx != owner.idx
-            or self.scored_this_turn
+            or (event.move_id is not None and event.move_id in self.scored_moves)
         ):
             return "skip_trigger"
-        self.scored_this_turn = True
+        if event.move_id is not None:
+            self.scored_moves.add(event.move_id)
 
         owner.victory_points += 1
         engine.log_info(

@@ -70,6 +70,7 @@ RacerName = Literal[
     "Stickler",
     "Streaker",
     "Suckerfish",
+    "Switcharoo",
     "Tail",
     "TheHose",
     "ThirdWheel",
@@ -146,6 +147,7 @@ AbilityName = Literal[
     "SticklerStrictFinishManager",
     "StreakerPass",
     "SuckerfishRide",
+    "SwitcharooTrade",
     "TailWarp",
     "TheHosePowerWash",
     "ThirdWheelJoin",
@@ -207,6 +209,7 @@ TwistName = Literal[
     "Alchemy Lab",
     "Mirror World",
     "Season Finale",
+    "Swap Meet",
     "Fans Demand Chaos",
 ]
 
